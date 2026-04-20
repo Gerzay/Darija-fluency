@@ -1,0 +1,3208 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>دارجة Fluent</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=DM+Sans:wght@300;400;500;700&family=Noto+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1117;--surface:#161b24;--surface2:#1c2333;--border:#2d3748;
+  --gold:#e2b96f;--gold-dim:#9c7d45;--gold-bg:rgba(226,185,111,.08);
+  --teal:#4ecdc4;--teal-dim:#2a8a84;
+  --text:#e8eaf0;--muted:#6b7893;--muted2:#4a5568;
+  --green:#48bb78;--red:#fc8181;--purple:#9f7aea;--orange:#f6ad55;
+  --card-flip:550ms;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);
+  display:flex;flex-direction:column;align-items:center;
+  padding:16px 14px 80px;overflow-x:hidden;min-height:100vh}
+body::before{content:'';position:fixed;top:-180px;left:50%;transform:translateX(-50%);
+  width:600px;height:450px;
+  background:radial-gradient(ellipse,rgba(226,185,111,.06) 0%,transparent 70%);
+  pointer-events:none;z-index:0}
+
+/* ── HEADER ─────────────────────────────────────── */
+header{text-align:center;margin-bottom:14px;position:relative;z-index:1}
+header h1{font-family:'Cinzel',serif;font-size:clamp(18px,5vw,30px);font-weight:800;
+  letter-spacing:.06em;color:var(--gold)}
+header p{font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:.1em;text-transform:uppercase}
+
+/* ── TABS (main nav) ─────────────────────────────── */
+.main-tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:4px;margin-bottom:14px;width:100%;max-width:500px}
+.main-tab{flex:1;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:600;
+  cursor:pointer;border:none;background:none;color:var(--muted);transition:all .2s;
+  font-family:'DM Sans',sans-serif;letter-spacing:.03em}
+.main-tab.active{background:var(--gold);color:var(--bg)}
+
+/* ── PANELS ─────────────────────────────────────── */
+.panel{display:none;width:100%;max-width:520px;flex-direction:column;align-items:center}
+.panel.active{display:flex}
+
+/* ── SCORE BAR ───────────────────────────────────── */
+.scorebar{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;justify-content:center;width:100%}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:7px 12px;text-align:center;min-width:68px;flex:1;max-width:90px}
+.stat-value{font-family:'Cinzel',serif;font-size:18px;font-weight:600;color:var(--gold);line-height:1}
+.stat-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:2px}
+.stat.srs .stat-value{color:var(--purple)}
+.stat.missed .stat-value{color:var(--red)}
+
+/* ── PROGRESS ────────────────────────────────────── */
+.progress-bar-wrap{width:100%;height:3px;background:var(--surface);border-radius:99px;
+  margin-bottom:10px;overflow:hidden}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--gold-dim),var(--gold));
+  border-radius:99px;transition:width .4s ease;width:0%}
+.streak-bar{width:100%;display:flex;gap:4px;margin-bottom:12px;justify-content:center}
+.streak-dot{width:10px;height:10px;border-radius:50%;background:var(--border);transition:all .3s}
+.streak-dot.on{background:var(--gold);box-shadow:0 0 6px var(--gold)}
+.streak-dot.fire{background:var(--orange);box-shadow:0 0 8px var(--orange)}
+
+/* ── CATEGORY ROW ────────────────────────────────── */
+.cat-row{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;
+  margin-bottom:10px;width:100%}
+.cat-pill{font-size:10px;padding:4px 10px;border-radius:999px;border:1px solid var(--border);
+  background:var(--surface);color:var(--muted);cursor:pointer;transition:all .2s;
+  font-family:'DM Sans',sans-serif;white-space:nowrap}
+.cat-pill.active{background:var(--teal);border-color:var(--teal);color:var(--bg);font-weight:600}
+.cat-pill.mastered{border-color:var(--green);color:var(--green)}
+
+/* ── MODE ROW ────────────────────────────────────── */
+.mode-row{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;justify-content:center;width:100%}
+.pill{font-size:11px;font-weight:500;padding:5px 13px;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface);color:var(--muted);
+  cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif}
+.pill.active{background:var(--gold);border-color:var(--gold);color:var(--bg);font-weight:700}
+
+/* ── FLASH CARD ───────────────────────────────────── */
+.card-wrap{perspective:1200px;width:100%;height:190px;margin-bottom:14px;position:relative}
+.card{width:100%;height:100%;position:relative;transform-style:preserve-3d;
+  transition:transform var(--card-flip) cubic-bezier(.4,.2,.2,1)}
+.card.flipped{transform:rotateY(180deg)}
+.card-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:18px;border:1px solid var(--border)}
+.card-front{background:linear-gradient(145deg,#1c2a3a,#1a2030);border-color:var(--gold-dim)}
+.card-back{background:linear-gradient(145deg,#1a2a1e,#182018);border-color:#3d6b50;
+  transform:rotateY(180deg)}
+.card-hint{font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:6px}
+.card-cat{font-size:9px;color:var(--gold-dim);margin-bottom:5px;border:1px solid var(--gold-dim);
+  border-radius:999px;padding:2px 8px;text-transform:uppercase;letter-spacing:.06em}
+.card-word{font-size:clamp(20px,6vw,36px);font-weight:700;color:var(--gold);
+  text-align:center;line-height:1.2;transition:opacity .15s}
+.card-word.arabic{font-family:'Noto Sans Arabic',serif;font-size:clamp(22px,7vw,42px);direction:rtl}
+.card-srs{font-size:9px;position:absolute;top:10px;right:12px;
+  padding:2px 7px;border-radius:99px;font-weight:600}
+.card-srs.new{background:rgba(159,122,234,.15);color:var(--purple);border:1px solid rgba(159,122,234,.3)}
+.card-srs.learning{background:rgba(246,173,85,.12);color:var(--orange);border:1px solid rgba(246,173,85,.3)}
+.card-srs.review{background:rgba(72,187,120,.12);color:var(--green);border:1px solid rgba(72,187,120,.3)}
+.card-srs.mastered{background:rgba(226,185,111,.15);color:var(--gold);border:1px solid var(--gold-dim)}
+.card-answer{font-size:clamp(16px,4vw,24px);font-weight:500;color:var(--green);
+  text-align:center;line-height:1.4;padding:0 8px}
+/* swipe indicator */
+.swipe-hint{position:absolute;bottom:10px;font-size:9px;color:var(--muted2);letter-spacing:.05em}
+
+/* ── QUIZ AREA ────────────────────────────────────── */
+.quiz-area{width:100%}
+.input-row{display:flex;gap:8px;margin-bottom:8px;position:relative}
+input[type=text]{flex:1;background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;color:var(--text);font-family:'DM Sans',sans-serif;
+  font-size:15px;padding:11px 14px;outline:none;
+  transition:border-color .2s,box-shadow .2s;-webkit-appearance:none}
+input[type=text]:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(226,185,111,.1)}
+input[type=text].correct{border-color:var(--green);background:rgba(72,187,120,.07)}
+input[type=text].wrong{border-color:var(--red);background:rgba(252,129,129,.06)}
+.speak-btn{padding:11px 13px;border-radius:12px;border:1px solid var(--border);
+  background:var(--surface);color:var(--muted);font-size:16px;cursor:pointer;
+  transition:all .2s;flex-shrink:0}
+.speak-btn:hover,.speak-btn.active{border-color:var(--teal);color:var(--teal)}
+.btn{padding:10px 16px;border-radius:12px;border:none;font-family:'DM Sans',sans-serif;
+  font-size:13px;font-weight:700;cursor:pointer;transition:all .18s;letter-spacing:.03em}
+.btn-primary{background:var(--gold);color:var(--bg)}
+.btn-primary:hover{background:#f0ca88}
+.btn-ghost{background:var(--surface);color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold)}
+.btn-red{background:rgba(252,129,129,.12);color:var(--red);border:1px solid rgba(252,129,129,.25)}
+
+.feedback{min-height:36px;display:flex;align-items:center;justify-content:center;
+  border-radius:10px;font-size:13px;font-weight:500;
+  transition:opacity .25s;margin-bottom:10px;padding:7px 12px;text-align:center;opacity:0}
+.feedback.show{opacity:1}
+.feedback.correct{background:rgba(72,187,120,.1);color:var(--green);border:1px solid rgba(72,187,120,.2)}
+.feedback.wrong{background:rgba(252,129,129,.08);color:var(--red);border:1px solid rgba(252,129,129,.18)}
+
+.actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-bottom:6px}
+
+/* ── MC MODE ─────────────────────────────────────── */
+.mc-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-bottom:10px}
+.mc-opt{padding:12px;border-radius:12px;border:1px solid var(--border);
+  background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif;
+  font-size:13px;cursor:pointer;transition:all .2s;text-align:center;line-height:1.3}
+.mc-opt:hover{border-color:var(--gold);color:var(--gold)}
+.mc-opt.correct{border-color:var(--green)!important;background:rgba(72,187,120,.1)!important;color:var(--green)!important}
+.mc-opt.wrong{border-color:var(--red)!important;background:rgba(252,129,129,.08)!important;color:var(--red)!important}
+.mc-opt.reveal{border-color:var(--green);background:rgba(72,187,120,.07);color:var(--green)}
+.mc-opt:disabled{cursor:default}
+
+/* ── FONT SIZE TOGGLE ────────────────────────────── */
+.font-toggle{display:flex;gap:4px;position:absolute;top:10px;left:12px;z-index:2}
+.ft-btn{font-size:10px;padding:2px 7px;border-radius:6px;border:1px solid var(--border);
+  background:var(--surface);color:var(--muted);cursor:pointer;transition:all .2s}
+.ft-btn.active{background:var(--gold-dim);border-color:var(--gold-dim);color:var(--bg)}
+
+/* ── STATS PANEL ─────────────────────────────────── */
+.stats-panel{width:100%}
+.stats-header{font-family:'Cinzel',serif;font-size:16px;color:var(--gold);margin-bottom:14px;text-align:center}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.stats-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px}
+.stats-card h4{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:6px}
+.stats-card .val{font-family:'Cinzel',serif;font-size:24px;color:var(--gold);font-weight:600}
+.stats-card .sub{font-size:11px;color:var(--muted);margin-top:2px}
+.cat-progress{width:100%;margin-bottom:16px}
+.cat-progress h4{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:10px}
+.cp-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.cp-name{font-size:11px;color:var(--muted);width:110px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-bar-wrap{flex:1;height:6px;background:var(--border);border-radius:99px;overflow:hidden}
+.cp-bar{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--teal-dim),var(--teal));transition:width .6s ease}
+.cp-pct{font-size:10px;color:var(--muted);width:32px;text-align:right}
+.missed-list{width:100%}
+.missed-list h4{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:8px}
+.missed-item{display:flex;justify-content:space-between;align-items:center;
+  padding:8px 10px;background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;margin-bottom:5px;font-size:12px}
+.missed-item .word{color:var(--gold);font-weight:600}
+.missed-item .count{color:var(--red);font-size:11px}
+.streak-cal{margin-bottom:16px}
+.streak-cal h4{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:8px}
+.cal-grid{display:flex;gap:4px;flex-wrap:wrap}
+.cal-day{width:18px;height:18px;border-radius:3px;background:var(--border)}
+.cal-day.active{background:var(--green)}
+.cal-day.today{background:var(--gold);border-radius:50%}
+
+/* ── VOCAB BROWSER ────────────────────────────────── */
+.vocab-section{width:100%}
+.search-row{display:flex;gap:8px;margin-bottom:8px}
+.search-input{flex:1;background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;
+  font-size:13px;padding:9px 13px;outline:none}
+.search-input:focus{border-color:var(--gold)}
+.browser-cats{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.bc{font-size:9px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);
+  background:var(--surface);color:var(--muted);cursor:pointer;transition:all .2s;
+  font-family:'DM Sans',sans-serif}
+.bc.active{background:var(--teal);border-color:var(--teal);color:var(--bg);font-weight:600}
+.vocab-meta{font-size:10px;color:var(--muted);text-align:right;margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{text-align:left;padding:7px 8px;font-size:9px;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--muted);border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg)}
+tbody tr{border-bottom:1px solid rgba(45,55,72,.3);transition:background .12s;cursor:pointer}
+tbody tr:hover{background:rgba(255,255,255,.03)}
+tbody td{padding:7px 8px}
+.td-ar{font-family:'Noto Sans Arabic',serif;font-size:14px;direction:rtl;color:var(--gold)}
+.td-lat{color:var(--teal);font-weight:500}
+.badge{font-size:8px;padding:2px 6px;border-radius:999px;border:1px solid var(--border);
+  color:var(--muted);text-transform:uppercase;white-space:nowrap}
+.learned-icon{color:var(--green);font-size:12px}
+
+/* ── MARK LEARNED ─────────────────────────────────── */
+.learned-bar{display:flex;align-items:center;justify-content:space-between;
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:8px 12px;margin-bottom:10px;font-size:12px}
+.learned-bar span{color:var(--muted)}
+.learned-bar strong{color:var(--green)}
+
+/* ── ANIMATIONS ───────────────────────────────────── */
+@keyframes fadeDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+/* ── PHRASE TABS ─────────────────────────────────── */
+.ph-tab{flex:1;padding:7px 4px;border-radius:7px;font-size:11px;font-weight:600;
+  cursor:pointer;border:none;background:none;color:var(--muted);transition:all .2s;
+  font-family:'DM Sans',sans-serif}
+.ph-tab.active{background:var(--gold);color:var(--bg)}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.shake{animation:shake .32s ease}
+.pop{animation:pop .25s ease}
+.panel{animation:fadeDown .3s ease both}
+</style>
+</head>
+<body>
+<header>
+  <h1>دارجة Fluent</h1>
+  <p id="subtitleTxt">chargement…</p>
+</header>
+
+<!-- MAIN NAVIGATION -->
+<div class="main-tabs">
+  <button class="main-tab active" onclick="showPanel('quiz')">📚 Quiz</button>
+  <button class="main-tab" onclick="showPanel('choix')">🎯 Choix</button>
+  <button class="main-tab" onclick="showPanel('stats')">📊 Stats</button>
+  <button class="main-tab" onclick="showPanel('vocab')">📖 Vocab</button>
+  <button class="main-tab" onclick="showPanel('ajouter')">➕</button>
+  <button class="main-tab" onclick="showPanel('phrases')">💬</button>
+  <button class="main-tab" onclick="showPanel('phrases2')">✏️ Phrases</button>
+  <button class="main-tab" onclick="showPanel('conjugaison')">🔀 Verbes</button>
+</div>
+
+<!-- ══ QUIZ PANEL ══ -->
+<div class="panel active" id="panel-quiz">
+  <div class="scorebar">
+    <div class="stat"><div class="stat-value" id="scoreVal">0</div><div class="stat-label">Score</div></div>
+    <div class="stat"><div class="stat-value" id="streakVal">0</div><div class="stat-label">Série</div></div>
+    <div class="stat"><div class="stat-value" id="totalVal">0</div><div class="stat-label">Total</div></div>
+    <div class="stat"><div class="stat-value" id="pctVal">—</div><div class="stat-label">Réussite</div></div>
+    <div class="stat missed"><div class="stat-value" id="missedVal">0</div><div class="stat-label">À revoir</div></div>
+  </div>
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressFill"></div></div>
+  <div class="streak-bar" id="streakBar"></div>
+
+  <div class="cat-row" id="catRow"></div>
+  <div class="mode-row">
+    <button class="pill active" id="modeArabic" onclick="setMode('arabic')">Arabe → EN</button>
+    <button class="pill" id="modeLatin" onclick="setMode('latin')">Arabizi → EN</button>
+    <button class="pill" id="modeEn" onclick="setMode('en')">EN → Arabe</button>
+    <button class="pill" id="autoPlayBtn" onclick="toggleAutoPlay()" style="font-size:11px">🔊 Auto: ON</button>
+  </div>
+
+  <div class="card-wrap" id="cardWrap">
+    <div class="font-toggle">
+      <button class="ft-btn active" onclick="setFontSize('normal')">A</button>
+      <button class="ft-btn" onclick="setFontSize('large')">A+</button>
+    </div>
+    <div class="card" id="flashcard">
+      <div class="card-face card-front">
+        <div class="card-srs" id="cardSRS"></div>
+        <div class="card-cat" id="cardCat"></div>
+        <div class="card-word" id="cardWord"></div>
+      </div>
+      <div class="card-face card-back">
+        <div class="card-hint">✓ Correct !</div>
+        <div class="card-answer" id="cardAnswer"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="learned-bar">
+    <span>Mots appris : <strong id="learnedCount">0</strong> / <span id="totalCount">0</span></span>
+    <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px" onclick="markLearned()">✓ Maîtrisé</button>
+  </div>
+
+  <div class="quiz-area">
+    <div class="input-row">
+      <input type="text" id="answerInput" placeholder="Tapez la traduction…" autocomplete="off" spellcheck="false"/>
+      <button class="btn btn-primary" onclick="checkAnswer()">→</button>
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <div class="actions" id="actionsDefault">
+      <button class="btn btn-ghost" onclick="skipWord()">Passer</button>
+      <button class="btn btn-ghost" onclick="dontKnow()" style="color:var(--orange);border-color:var(--orange)">Je ne sais pas</button>
+      <button class="btn btn-ghost" onclick="speakCurrent()">🔊</button>
+      <button class="btn btn-ghost" onclick="reviewMissed()" id="reviewBtn" style="display:none">🔁 Revoir manqués</button>
+    </div>
+    <div class="actions" id="actionsWrong" style="display:none">
+      <button class="btn btn-ghost" onclick="tryAgain()">↩ Réessayer</button>
+      <button class="btn btn-ghost" onclick="speakCurrent()">🔊</button>
+      <button class="btn btn-ghost" onclick="skipWord()">Passer →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CHOIX MULTIPLE PANEL ══ -->
+<div class="panel" id="panel-choix">
+  <div class="scorebar">
+    <div class="stat"><div class="stat-value" id="mcScore">0</div><div class="stat-label">Score</div></div>
+    <div class="stat"><div class="stat-value" id="mcTotal">0</div><div class="stat-label">Total</div></div>
+    <div class="stat"><div class="stat-value" id="mcPct">—</div><div class="stat-label">Réussite</div></div>
+  </div>
+  <div class="cat-row" id="mcCatRow"></div>
+  <div class="mode-row">
+    <button class="pill active" id="mcModeArabic" onclick="setMCMode('arabic')">Arabe → EN</button>
+    <button class="pill" id="mcModeLatin" onclick="setMCMode('latin')">Arabizi → EN</button>
+    <button class="pill" id="mcModeEn" onclick="setMCMode('en')">EN → Arabe</button>
+  </div>
+  <div class="card-wrap" style="height:160px">
+    <div class="card" id="mcCard" style="height:100%">
+      <div class="card-face card-front" style="background:linear-gradient(145deg,#1c2a3a,#1a2030);border-color:var(--gold-dim)">
+        <div class="card-cat" id="mcCat"></div>
+        <div class="card-word" id="mcWord"></div>
+      </div>
+    </div>
+  </div>
+  <div class="mc-options" id="mcOptions"></div>
+  <div class="feedback" id="mcFeedback"></div>
+  <div class="actions">
+    <button class="btn btn-ghost" onclick="nextMC()">Suivant →</button>
+    <button class="btn btn-ghost" onclick="speakMC()">🔊</button>
+  </div>
+</div>
+
+<!-- ══ STATS PANEL ══ -->
+<div class="panel" id="panel-stats">
+  <div class="stats-panel">
+    <div class="stats-header">Vos progrès</div>
+    <div class="stats-grid">
+      <div class="stats-card">
+        <h4>Total réponses</h4>
+        <div class="val" id="stTotal">0</div>
+        <div class="sub">depuis le début</div>
+      </div>
+      <div class="stats-card">
+        <h4>Mots appris</h4>
+        <div class="val" id="stLearned">0</div>
+        <div class="sub">marqués maîtrisés</div>
+      </div>
+      <div class="stats-card">
+        <h4>Meilleure série</h4>
+        <div class="val" id="stBestStreak">0</div>
+        <div class="sub">consécutifs</div>
+      </div>
+      <div class="stats-card">
+        <h4>Séances</h4>
+        <div class="val" id="stSessions">0</div>
+        <div class="sub">jours actifs</div>
+      </div>
+    </div>
+    <div class="streak-cal">
+      <h4>Activité (30 derniers jours)</h4>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+    <div class="cat-progress">
+      <h4>Maîtrise par catégorie</h4>
+      <div id="catProgressList"></div>
+    </div>
+    <div class="missed-list">
+      <h4>Mots les plus ratés</h4>
+      <div id="missedWordsList"></div>
+    </div>
+    <div style="margin-top:14px;text-align:center">
+      <button class="btn btn-ghost" onclick="resetStats()" style="font-size:11px">Réinitialiser les stats</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ VOCAB BROWSER PANEL ══ -->
+<div class="panel" id="panel-vocab">
+  <div class="vocab-section">
+    <div class="search-row">
+      <input class="search-input" id="searchInput" placeholder="Rechercher…" oninput="renderTable()"/>
+    </div>
+    <div class="browser-cats" id="browserCats"></div>
+    <div class="vocab-meta" id="vocabMeta"></div>
+    <table>
+      <thead><tr><th>Arabizi</th><th>Arabe</th><th>Anglais</th><th>Cat.</th><th>✓</th></tr></thead>
+      <tbody id="vocabTbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ AJOUTER PANEL ══ -->
+<div class="panel" id="panel-ajouter">
+  <div style="width:100%">
+    <div class="stats-header" style="font-family:'Cinzel',serif;font-size:16px;color:var(--gold);margin-bottom:14px;text-align:center">Ajouter des mots</div>
+
+    <!-- Add single word form -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:12px">Mot individuel</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <input class="search-input" id="addLatin" placeholder="Arabizi (ex: Shukran)" style="width:100%"/>
+        <input class="search-input" id="addArabic" placeholder="Arabe (ex: شكرا)" style="width:100%;direction:rtl;font-family:'Noto Sans Arabic',serif;font-size:15px"/>
+        <input class="search-input" id="addEnglish" placeholder="Anglais (ex: Thank you)" style="width:100%"/>
+        <input class="search-input" id="addCat" placeholder="Catégorie (ex: Salutations)" style="width:100%" list="catSuggestions"/>
+        <datalist id="catSuggestions"></datalist>
+        <button class="btn btn-primary" onclick="addSingleWord()" style="width:100%">Ajouter ce mot</button>
+      </div>
+      <div class="feedback" id="addFeedback" style="margin-top:8px;margin-bottom:0"></div>
+    </div>
+
+    <!-- Bulk import -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:8px">Import en masse</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.6">
+        Format : une entrée par ligne<br>
+        <span style="color:var(--teal)">Arabizi | Arabe | Anglais | Catégorie</span><br>
+        Ex : <span style="color:var(--gold)">Salam | السلام | Hello | Salutations</span>
+      </div>
+      <textarea id="bulkInput" placeholder="Salam | السلام | Hello | Salutations&#10;Shukran | شكرا | Thank you | Salutations"
+        style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;
+        color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;padding:10px;
+        outline:none;resize:vertical;min-height:120px;line-height:1.6"></textarea>
+      <button class="btn btn-primary" onclick="bulkImport()" style="width:100%;margin-top:8px">Importer</button>
+      <div class="feedback" id="bulkFeedback" style="margin-top:8px;margin-bottom:0"></div>
+    </div>
+
+    <!-- Custom words list -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)">Mots personnalisés (<span id="customCount">0</span>)</div>
+        <button class="btn btn-ghost" onclick="clearCustomWords()" style="font-size:10px;padding:4px 10px">Tout supprimer</button>
+      </div>
+      <div id="customWordsList" style="max-height:200px;overflow-y:auto"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PHRASES PANEL ══ -->
+<div class="panel" id="panel-phrases">
+  <div style="width:100%">
+
+    <!-- Sub-mode tabs -->
+    <div style="display:flex;gap:5px;margin-bottom:12px;background:var(--surface);
+      border:1px solid var(--border);border-radius:10px;padding:4px">
+      <button class="ph-tab active" id="phTab-terrain" onclick="setPhraseMode('terrain')">🚪 Terrain</button>
+      <button class="ph-tab" id="phTab-lacune" onclick="setPhraseMode('lacune')">✏️ Lacune</button>
+      <button class="ph-tab" id="phTab-complet" onclick="setPhraseMode('complet')">🔄 Complet</button>
+    </div>
+
+    <!-- Situation filter (terrain mode) -->
+    <div id="phSitRow" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px"></div>
+
+    <!-- Score row -->
+    <div class="scorebar" style="margin-bottom:10px">
+      <div class="stat"><div class="stat-value" id="phScore">0</div><div class="stat-label">Score</div></div>
+      <div class="stat"><div class="stat-value" id="phTotal">0</div><div class="stat-label">Total</div></div>
+      <div class="stat"><div class="stat-value" id="phPct">—</div><div class="stat-label">Réussite</div></div>
+    </div>
+
+    <!-- Phrase card -->
+    <div id="phraseCard" style="background:linear-gradient(145deg,#1c2a3a,#1a2030);
+      border:1px solid var(--gold-dim);border-radius:18px;padding:20px;
+      text-align:center;margin-bottom:12px;min-height:130px;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px">
+      <div id="phSitLabel" style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;
+        color:var(--gold-dim);border:1px solid var(--gold-dim);border-radius:999px;padding:2px 9px"></div>
+      <div id="phPrompt" style="font-size:clamp(14px,4vw,20px);color:var(--gold);font-weight:600;line-height:1.4"></div>
+      <div id="phPrompt2" style="font-size:13px;color:var(--muted);font-style:italic;line-height:1.4"></div>
+    </div>
+
+    <!-- Answer area -->
+    <div id="phAnswerArea">
+      <!-- Typing mode (terrain + complet) -->
+      <div id="phTypeArea">
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <input type="text" id="phInput" placeholder="Tapez la réponse en Darija…"
+            autocomplete="off" spellcheck="false"
+            style="flex:1;background:var(--surface);border:1px solid var(--border);
+            border-radius:12px;color:var(--text);font-family:'DM Sans',sans-serif;
+            font-size:14px;padding:11px 14px;outline:none"/>
+          <button class="btn btn-primary" onclick="checkPhrase()">→</button>
+        </div>
+      </div>
+      <!-- Fill-the-blank mode -->
+      <div id="phBlankArea" style="display:none">
+        <div id="phBlankSentence" style="font-size:15px;color:var(--text);line-height:1.8;
+          margin-bottom:10px;text-align:center;padding:0 4px"></div>
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <input type="text" id="phBlankInput" placeholder="Mot manquant…"
+            autocomplete="off" spellcheck="false"
+            style="flex:1;background:var(--surface);border:1px solid var(--border);
+            border-radius:12px;color:var(--text);font-family:'DM Sans',sans-serif;
+            font-size:14px;padding:11px 14px;outline:none"/>
+          <button class="btn btn-primary" onclick="checkBlank()">→</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="feedback" id="phFeedback"></div>
+
+    <!-- Revealed answer -->
+    <div id="phReveal" style="display:none;background:rgba(72,187,120,.07);
+      border:1px solid rgba(72,187,120,.2);border-radius:10px;padding:12px;
+      margin-bottom:10px;text-align:center">
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;
+        color:var(--green);margin-bottom:6px">Réponse</div>
+      <div id="phRevealDarija" style="font-size:17px;font-weight:600;color:var(--gold);margin-bottom:4px"></div>
+      <div id="phRevealArabic" style="font-family:'Noto Sans Arabic',serif;font-size:18px;
+        direction:rtl;color:var(--gold-dim);margin-bottom:4px"></div>
+      <div id="phRevealFr" style="font-size:12px;color:var(--muted);font-style:italic"></div>
+    </div>
+
+    <div style="display:flex;gap:7px;justify-content:center">
+      <button class="btn btn-ghost" onclick="nextPhrase()">Suivant →</button>
+      <button class="btn btn-ghost" onclick="speakPhrase()">🔊</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ PHRASES 2 — FILL IN THE BLANK ══ -->
+<div class="panel" id="panel-phrases2">
+  <div style="width:100%">
+
+    <!-- Category filter -->
+    <div class="cat-row" id="p2CatRow" style="margin-bottom:10px"></div>
+
+    <!-- Score -->
+    <div class="scorebar" style="margin-bottom:12px">
+      <div class="stat"><div class="stat-value" id="p2Score">0</div><div class="stat-label">Score</div></div>
+      <div class="stat"><div class="stat-value" id="p2Total">0</div><div class="stat-label">Total</div></div>
+      <div class="stat"><div class="stat-value" id="p2Pct">—</div><div class="stat-label">Réussite</div></div>
+    </div>
+
+    <!-- Sentence card -->
+    <div id="p2Card" style="width:100%;background:linear-gradient(145deg,#1c2a3a,#1a2030);
+      border:1px solid var(--gold-dim);border-radius:18px;padding:18px 16px;
+      margin-bottom:12px;min-height:150px;display:flex;flex-direction:column;
+      align-items:center;justify-content:center;gap:10px;text-align:center">
+      <div id="p2Cat" style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;
+        color:var(--gold-dim);border:1px solid var(--gold-dim);border-radius:999px;padding:2px 9px"></div>
+      <!-- Arabic sentence with blank -->
+      <div id="p2SentenceAr" style="font-family:'Noto Sans Arabic',serif;font-size:clamp(16px,5vw,22px);
+        direction:rtl;color:var(--text);line-height:1.8;width:100%"></div>
+      <!-- Arabizi hint -->
+      <div id="p2SentenceLat" style="font-size:12px;color:var(--teal);line-height:1.6"></div>
+      <!-- French translation -->
+      <div id="p2SentenceFr" style="font-size:12px;color:var(--muted);font-style:italic;line-height:1.5"></div>
+    </div>
+
+    <!-- Revealed answer (hidden until after attempt) -->
+    <div id="p2Reveal" style="display:none;background:rgba(72,187,120,.07);
+      border:1px solid rgba(72,187,120,.2);border-radius:10px;padding:10px 14px;
+      margin-bottom:10px;text-align:center">
+      <div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--green);margin-bottom:5px">Réponse</div>
+      <div id="p2RevealWord" style="font-family:'Noto Sans Arabic',serif;font-size:20px;color:var(--gold);margin-bottom:3px"></div>
+      <div id="p2RevealLat" style="font-size:13px;color:var(--teal);margin-bottom:2px"></div>
+      <div id="p2RevealFull" style="font-family:'Noto Sans Arabic',serif;font-size:14px;
+        direction:rtl;color:var(--muted);line-height:1.6"></div>
+    </div>
+
+    <!-- Input -->
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <input type="text" id="p2Input" placeholder="Mot manquant en arabe ou arabizi…"
+        autocomplete="off" spellcheck="false"
+        style="flex:1;background:var(--surface);border:1px solid var(--border);
+        border-radius:12px;color:var(--text);font-family:'DM Sans',sans-serif;
+        font-size:15px;padding:11px 14px;outline:none;
+        transition:border-color .2s,box-shadow .2s"/>
+      <button class="btn btn-primary" onclick="checkP2()">→</button>
+    </div>
+    <div class="feedback" id="p2Feedback"></div>
+    <div style="display:flex;gap:7px;justify-content:center">
+      <button class="btn btn-ghost" onclick="nextP2()">Suivant →</button>
+      <button class="btn btn-ghost" onclick="speakP2()">🔊</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ CONJUGAISON PANEL ══ -->
+<div class="panel" id="panel-conjugaison">
+  <div style="width:100%">
+
+    <!-- Sub-tabs -->
+    <div style="display:flex;gap:5px;margin-bottom:12px;background:var(--surface);
+      border:1px solid var(--border);border-radius:10px;padding:4px">
+      <button class="ph-tab active" id="conjTab-drill"    onclick="setConjMode('drill')">🎯 Drill</button>
+      <button class="ph-tab"        id="conjTab-table"    onclick="setConjMode('table')">📋 Tableau</button>
+      <button class="ph-tab"        id="conjTab-tenses"   onclick="setConjMode('tenses')">⏱ Temps</button>
+    </div>
+
+    <!-- Verb picker -->
+    <div style="display:flex;gap:7px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+      <select id="conjVerbSelect" onchange="selectVerb()"
+        style="flex:1;background:var(--surface);border:1px solid var(--border);
+        border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;
+        font-size:13px;padding:9px 12px;outline:none;min-width:160px">
+      </select>
+      <button class="btn btn-ghost" onclick="randomVerb()" style="font-size:12px;padding:9px 14px">🎲 Aléatoire</button>
+      <button class="btn btn-ghost" onclick="speakConjWord()" style="font-size:14px;padding:9px 12px">🔊</button>
+    </div>
+
+    <!-- Score row (drill mode) -->
+    <div class="scorebar" id="conjScoreBar" style="margin-bottom:12px">
+      <div class="stat"><div class="stat-value" id="conjScore">0</div><div class="stat-label">Score</div></div>
+      <div class="stat"><div class="stat-value" id="conjTotal">0</div><div class="stat-label">Total</div></div>
+      <div class="stat"><div class="stat-value" id="conjPct">—</div><div class="stat-label">Réussite</div></div>
+    </div>
+
+    <!-- ── DRILL MODE ── -->
+    <div id="conjDrillArea">
+      <!-- Prompt card -->
+      <div id="conjCard" style="width:100%;background:linear-gradient(145deg,#1c2a3a,#1a2030);
+        border:1px solid var(--gold-dim);border-radius:18px;padding:18px 16px;
+        margin-bottom:12px;min-height:140px;display:flex;flex-direction:column;
+        align-items:center;justify-content:center;gap:8px;text-align:center">
+        <div id="conjVerbLabel" style="font-size:9px;text-transform:uppercase;
+          letter-spacing:.1em;color:var(--gold-dim);border:1px solid var(--gold-dim);
+          border-radius:999px;padding:2px 9px;margin-bottom:2px"></div>
+        <div id="conjPromptFr" style="font-size:clamp(16px,4.5vw,24px);color:var(--gold);
+          font-weight:700;line-height:1.3"></div>
+        <div id="conjPromptSub" style="font-size:12px;color:var(--muted);font-style:italic"></div>
+      </div>
+
+      <!-- Reveal (hidden until answered) -->
+      <div id="conjReveal" style="display:none;background:rgba(72,187,120,.07);
+        border:1px solid rgba(72,187,120,.2);border-radius:10px;padding:10px 14px;
+        margin-bottom:10px;text-align:center">
+        <div id="conjRevealAr" style="font-family:'Noto Sans Arabic',serif;font-size:22px;
+          direction:rtl;color:var(--gold);margin-bottom:4px"></div>
+        <div id="conjRevealLat" style="font-size:14px;color:var(--teal);margin-bottom:2px"></div>
+        <div id="conjRevealNote" style="font-size:11px;color:var(--muted);font-style:italic"></div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <input type="text" id="conjInput" placeholder="Conjugaison en arabizi ou arabe…"
+          autocomplete="off" spellcheck="false"
+          style="flex:1;background:var(--surface);border:1px solid var(--border);
+          border-radius:12px;color:var(--text);font-family:'DM Sans',sans-serif;
+          font-size:15px;padding:11px 14px;outline:none;
+          transition:border-color .2s,box-shadow .2s"/>
+        <button class="btn btn-primary" onclick="checkConj()">→</button>
+      </div>
+      <div class="feedback" id="conjFeedback"></div>
+      <div style="display:flex;gap:7px;justify-content:center">
+        <button class="btn btn-ghost" onclick="nextConj()">Suivant →</button>
+        <button class="btn btn-ghost" onclick="setConjMode('table')" style="font-size:11px">📋 Voir tableau</button>
+      </div>
+    </div>
+
+    <!-- ── TABLE MODE ── -->
+    <div id="conjTableArea" style="display:none">
+      <div id="conjTableContent" style="width:100%"></div>
+    </div>
+
+    <!-- ── TENSES MODE ── -->
+    <div id="conjTensesArea" style="display:none">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px;text-align:center">
+        Sélectionne un temps pour voir toutes les formes
+      </div>
+      <div id="conjTensePicker" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:12px"></div>
+      <div id="conjTenseTable" style="width:100%"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// VOCABULARY DATA
+// ══════════════════════════════════════════════════════════
+const V=[
+// ── SALUTATIONS (25) ──────────────────────────────────────────
+["Salam","السلام","Hello","Salutations"],
+["Labas","لاباس","Fine / How are you","Salutations"],
+["Bikhir","بخير","All good","Salutations"],
+["Shukran","شكرا","Thank you","Salutations"],
+["Afak","عفاك","Please","Salutations"],
+["Smeh lia","سمح ليا","Excuse me / Sorry","Salutations"],
+["Msherefin","مشرفين","Nice to meet you","Salutations"],
+["Beslama","بسلامة","Goodbye","Salutations"],
+["Sbahlkhir","صباح الخير","Good morning","Salutations"],
+["Mselkhir","مسى الخير","Good evening","Salutations"],
+["Iyyeh","إيه","Yes","Salutations"],
+["La","لا","No","Salutations"],
+["Wakha","واخا","OK / Agreed","Salutations"],
+["Mashi mushkil","ماشي مشكيل","No problem","Salutations"],
+["Hanya","هانية","No worries","Salutations"],
+["Inshallah","إن شاء الله","God willing","Salutations"],
+["Hamdullah","الحمد لله","Praise God / Fine","Salutations"],
+["Barakallahu fik","بارك الله فيك","God bless you","Salutations"],
+["Kulshi","كلشي","Everything","Salutations"],
+["Hta ana","حتى أنا","Me too","Salutations"],
+["Safi","صافي","Enough / Done","Salutations"],
+["Blati","بلاتي","Wait","Salutations"],
+["Yallah","يلا","Let's go","Salutations"],
+["Smiti","سميتي","My name is","Salutations"],
+["Smitk","سميتك","Your name is","Salutations"],
+// ── PRONOMS & QUESTIONS (25) ──────────────────────────────────
+["Ana","أنا","I / Me","Pronoms"],
+["Nta","نتا","You (masc)","Pronoms"],
+["Nti","نتي","You (fem)","Pronoms"],
+["Huwa","هوا","He","Pronoms"],
+["Hiya","هي","She","Pronoms"],
+["Hna","حنا","We","Pronoms"],
+["Ntuma","نتوما","You (plural)","Pronoms"],
+["Huma","هوما","They","Pronoms"],
+["Shnu","شنو","What","Pronoms"],
+["Shkun","شكون","Who","Pronoms"],
+["Fayn","فاين","Where","Pronoms"],
+["Imta","إمتى","When (question)","Pronoms"],
+["3lash","علاش","Why","Pronoms"],
+["Kifash","كيفاش","How","Pronoms"],
+["Sh-hal","شحال","How much","Pronoms"],
+["Ashmen","أشمن","Which","Pronoms"],
+["Dyal","ديال","Belonging to","Pronoms"],
+["Dyali","ديالي","Mine","Pronoms"],
+["Dyalk","ديالك","Yours","Pronoms"],
+["Hada","هادا","This (masc)","Pronoms"],
+["Hadi","هادي","This (fem)","Pronoms"],
+["Haduk","هادوك","Those","Pronoms"],
+["Hadu","هادو","These","Pronoms"],
+["Dak","داك","That (masc)","Pronoms"],
+["Dik","ديك","That (fem)","Pronoms"],
+// ── NOMBRES & TEMPS (47) ─────────────────────────────────────
+["Wahed","واحد","One (1)","Nombres"],
+["Jouj","جوج","Two (2)","Nombres"],
+["Tlata","تلاتة","Three (3)","Nombres"],
+["Arba3a","ربعة","Four (4)","Nombres"],
+["Khamsa","خمسة","Five (5)","Nombres"],
+["Sitta","ستة","Six (6)","Nombres"],
+["Seb3a","سبعة","Seven (7)","Nombres"],
+["Tmania","تمنية","Eight (8)","Nombres"],
+["Tes3a","تسعة","Nine (9)","Nombres"],
+["3ashra","عشرة","Ten (10)","Nombres"],
+["Hdash","حداش","Eleven (11)","Nombres"],
+["Tnash","تناش","Twelve (12)","Nombres"],
+["3shrin","عشرين","Twenty (20)","Nombres"],
+["Tlatin","تلاتين","Thirty (30)","Nombres"],
+["Arba3in","أربعين","Forty (40)","Nombres"],
+["Khamsin","خمسين","Fifty (50)","Nombres"],
+["Mya","مية","Hundred","Nombres"],
+["Alf","ألف","Thousand","Nombres"],
+["Daba","دابا","Now","Nombres"],
+["L-youm","اليوم","Today","Nombres"],
+["Gheda","غدا","Tomorrow","Nombres"],
+["L-bareh","البارح","Yesterday","Nombres"],
+["Sba7","صباح","Morning","Nombres"],
+["3shiya","عشية","Afternoon","Nombres"],
+["Lil","ليل","Night","Nombres"],
+["Sa3a","ساعة","Hour","Nombres"],
+["Dqiqa","دقيقة","Minute","Nombres"],
+["Simana","سيمانة","Week","Nombres"],
+["Sh-her","شهر","Month","Nombres"],
+["3am","عام","Year","Nombres"],
+["T-tneyn","التنين","Monday","Nombres"],
+["T-tlata","التلاتا","Tuesday","Nombres"],
+["L-arba3","الأربع","Wednesday","Nombres"],
+["L-khamis","الخميس","Thursday","Nombres"],
+["J-juma3a","الجمعة","Friday","Nombres"],
+["S-sebt","السبت","Saturday","Nombres"],
+["L-had","الحد","Sunday","Nombres"],
+["Dima","ديما","Always","Nombres"],
+["Merra merra","مرة مرة","Sometimes","Nombres"],
+["Abadan","أبدا","Never","Nombres"],
+["Be3din","بعدين","Later","Nombres"],
+["Bekri","بكري","Early","Nombres"],
+["M3ettel","معتل","Late","Nombres"],
+["L-barh f-lil","البارح فليل","Last night","Nombres"],
+["Simana l-jaya","سيمانة الجاية","Next week","Nombres"],
+["Simana l-fata","سيمانة الفاتة","Last week","Nombres"],
+["3amayn","عامين","Two years","Nombres"],
+// ── VERBES A1 (50) ────────────────────────────────────────────
+["Bgha","بغى","To want","Verbes A1"],
+["Msha","مشى","To go","Verbes A1"],
+["Ja","جا","To come","Verbes A1"],
+["Dar","دار","To do / make","Verbes A1"],
+["Kla","كلا","To eat","Verbes A1"],
+["Shrab","شرب","To drink","Verbes A1"],
+["N3as","نعس","To sleep","Verbes A1"],
+["Khdem","خدم","To work","Verbes A1"],
+["3ref","عرف","To know","Verbes A1"],
+["Fhem","فهم","To understand","Verbes A1"],
+["Gles","گلس","To sit / stay","Verbes A1"],
+["Shaf","شاف","To see","Verbes A1"],
+["Hder","هضر","To speak / talk","Verbes A1"],
+["Sma3","سمع","To hear","Verbes A1"],
+["Shra","شرا","To buy","Verbes A1"],
+["Ba3","باع","To sell","Verbes A1"],
+["3ta","عطا","To give","Verbes A1"],
+["Khda","خدا","To take","Verbes A1"],
+["Kteb","كتب","To write","Verbes A1"],
+["Qra","قرا","To read / study","Verbes A1"],
+["L3eb","لعب","To play","Verbes A1"],
+["Dh-hek","ضحك","To laugh","Verbes A1"],
+["Bka","بكى","To cry","Verbes A1"],
+["3ash","عاش","To live","Verbes A1"],
+["Safer","سافر","To travel","Verbes A1"],
+["Tsenna","تسنى","To wait","Verbes A1"],
+["Khrej","خرج","To go out","Verbes A1"],
+["Dkhel","دخل","To enter","Verbes A1"],
+["Tle3","طلع","To go up","Verbes A1"],
+["Hbet","هبط","To go down","Verbes A1"],
+["Rqes","رقص","To dance","Verbes A1"],
+["Ghna","غنى","To sing","Verbes A1"],
+["Faq","فاق","To wake up","Verbes A1"],
+["Fter","فطر","To have breakfast","Verbes A1"],
+["T-ghadda","تغدى","To have lunch","Verbes A1"],
+["T-3ash-sha","تعشى","To have dinner","Verbes A1"],
+["Shed","شد","To hold / catch","Verbes A1"],
+["Hell","حل","To open","Verbes A1"],
+["Sed","سد","To close","Verbes A1"],
+["Zreb","زرب","To hurry","Verbes A1"],
+["Sken","سكن","To reside","Verbes A1"],
+["Lbes","لبس","To wear","Verbes A1"],
+["Hess","حس","To feel","Verbes A1"],
+["T-msh-sha","تمشى","To walk","Verbes A1"],
+["Jra","جرى","To run","Verbes A1"],
+["3am","عام","To swim","Verbes A1"],
+["Rkeb","ركب","To ride / board","Verbes A1"],
+["Goul","گول","To say","Verbes A1"],
+["Sog","سوق","To drive","Verbes A1"],
+["Bda","بدا","To start / begin","Verbes A1"],
+// ── VERBES A2 — Actions spécifiques (55) ─────────────────────
+["Qrrar","قرر","To decide","Verbes A2"],
+["T-fekker","تفكر","To remember","Verbes A2"],
+["Nsa","نسى","To forget","Verbes A2"],
+["T-menna","تمنى","To wish / hope","Verbes A2"],
+["Hess b-","حس ب","To feel (emotion)","Verbes A2"],
+["T-kheyyel","تخيل","To imagine","Verbes A2"],
+["T-3ellem","تعلم","To learn","Verbes A2"],
+["3ellem","علم","To teach","Verbes A2"],
+["Stamer","استمر","To continue","Verbes A2"],
+["Hiyyed","حيد","To remove / take off","Verbes A2"],
+["Zad","زاد","To add / increase","Verbes A2"],
+["Naqes","نقص","To decrease","Verbes A2"],
+["T-farej","تفرج","To watch (TV/show)","Verbes A2"],
+["T-sara","تسارى","To stroll / wander","Verbes A2"],
+["T-qada","تقضى","To run out of / finish","Verbes A2"],
+["F-tesh","فتش","To search","Verbes A2"],
+["L-qa","لقى","To find","Verbes A2"],
+["T-salha","تصالح","To make peace","Verbes A2"],
+["T-khase m3a","تخاصم مع","To argue with","Verbes A2"],
+["Khetar","خيار","To choose","Verbes A2"],
+["Qder","قدر","To be able to","Verbes A2"],
+["Njeh","نجح","To succeed","Verbes A2"],
+["S-stahel","استهل","To deserve","Verbes A2"],
+["Smeh","سمح","To forgive / allow","Verbes A2"],
+["3awed","عاود","To repeat / retell","Verbes A2"],
+["Jaweb","جاوب","To answer","Verbes A2"],
+["Sowwel","سوول","To ask","Verbes A2"],
+["Herres","هرس","To break","Verbes A2"],
+["Slah","صلح","To fix","Verbes A2"],
+["Dreb","ضرب","To hit","Verbes A2"],
+["Khella","خلى","To leave behind","Verbes A2"],
+["Hez","هز","To lift","Verbes A2"],
+["Hat","حط","To put down","Verbes A2"],
+["T-3at-tal","تعطل","To be late","Verbes A2"],
+["Habbes","حبس","To stop","Verbes A2"],
+["Wj-jed","وجد","To prepare","Verbes A2"],
+["Sifet","سيفت","To send","Verbes A2"],
+["Ghsel","غسل","To wash","Verbes A2"],
+["Beddel","بدل","To change","Verbes A2"],
+["Khlas","خلص","To pay / finish","Verbes A2"],
+["Slaf","سلف","To borrow / lend","Verbes A2"],
+["T-chekkha","تشكى","To complain","Verbes A2"],
+["Sber","صبر","To be patient","Verbes A2"],
+["Frah","فرح","To rejoice","Verbes A2"],
+["Khaf","خاف","To be afraid","Verbes A2"],
+["Hshem","هشم","To be shy / ashamed","Verbes A2"],
+["Tfahm","تفاهم","To reach agreement","Verbes A2"],
+["Tzewwej","تزوج","To get married","Verbes A2"],
+["7lem","حلم","To dream","Verbes A2"],
+["S9et","سقط","To fail","Verbes A2"],
+["Khmem","خمم","To think / reflect","Verbes A2"],
+["3eberr","عبر","To express","Verbes A2"],
+["Ferre7","فرح","To make happy","Verbes A2"],
+["9elle9","قلق","To worry / annoy","Verbes A2"],
+["Seddreq","صدق","To believe / trust","Verbes A2"],
+["T-qeyyed","تقيد","To register / sign up","Verbes A2"],
+// ── VERBES AVANCÉS supplémentaires (35) ──────────────────────
+["Ltef","لطف","To pick up gently","Verbes avancés"],
+["Ghedda","غدى","To feed","Verbes avancés"],
+["Nqez","نقز","To jump","Verbes avancés"],
+["Gllebi","گلبي","To turn over / search","Verbes avancés"],
+["Sme7","سمح","To forgive","Verbes avancés"],
+["3teq","عتق","To save / rescue","Verbes avancés"],
+["Ban","بان","To seem / appear","Verbes avancés"],
+["Tle9","طلق","To divorce / release","Verbes avancés"],
+["St3mel","استعمل","To use","Verbes avancés"],
+["Khass","خص","Must / It is necessary","Verbes avancés"],
+["7maq","حمق","To go crazy","Verbes avancés"],
+["Twechech","توشوش","To miss someone","Verbes avancés"],
+["Tseddem","تصدم","To be shocked","Verbes avancés"],
+["Saweb","صوب","To prepare / aim","Verbes avancés"],
+["Teqqeb","تقب","To drill / pierce","Verbes avancés"],
+["L-wah","لواح","To throw","Verbes avancés"],
+["Tleq","طلق","To release / start","Verbes avancés"],
+["T-sal","تصال","To owe","Verbes avancés"],
+["T-khobba","تخبى","To hide","Verbes avancés"],
+["3erra","عرى","To uncover","Verbes avancés"],
+["Wqef","وقف","To stand up","Verbes avancés"],
+["R-tah","رتاح","To rest","Verbes avancés"],
+["Sghar","صغر","To shrink / get younger","Verbes avancés"],
+["Kbar","كبر","To grow / get older","Verbes avancés"],
+["Hreq","حرق","To burn","Verbes avancés"],
+["Ssket","سكت","To be quiet","Verbes avancés"],
+["Ghowet","غوط","To scream","Verbes avancés"],
+["Rsm","رسم","To draw","Verbes avancés"],
+["Jme3","جمع","To gather / collect","Verbes avancés"],
+["3awn","عاون","To help","Verbes avancés"],
+["Jar","جر","To pull","Verbes avancés"],
+["Dfe3","دفع","To push","Verbes avancés"],
+["Tiyyer","طيار","To fly","Verbes avancés"],
+["Ssayed","صياد","To hunt / fish","Verbes avancés"],
+["Mat","مات","To die","Verbes avancés"],
+// ── NOURRITURE (42) ──────────────────────────────────────────
+["Makla","ماكلة","Food","Nourriture"],
+["Atay","أتاي","Tea","Nourriture"],
+["Qahwa","قهوة","Coffee","Nourriture"],
+["Ma","ماء","Water","Nourriture"],
+["Hlib","حليب","Milk","Nourriture"],
+["3asir","عصير","Juice","Nourriture"],
+["Khubz","خبز","Bread","Nourriture"],
+["Zit","زيت","Oil","Nourriture"],
+["Zitun","زيتون","Olives","Nourriture"],
+["Zebda","زبدة","Butter","Nourriture"],
+["Frumaj","فروماج","Cheese","Nourriture"],
+["Bid","بيض","Eggs","Nourriture"],
+["L-hem","لحم","Meat","Nourriture"],
+["Djaj","دجاج","Chicken","Nourriture"],
+["Hout","حوت","Fish","Nourriture"],
+["3sel","عسل","Honey","Nourriture"],
+["Sukkar","سكر","Sugar","Nourriture"],
+["Melha","ملحة","Salt","Nourriture"],
+["Kamun","كمون","Cumin","Nourriture"],
+["Khodra","خضرة","Vegetables","Nourriture"],
+["Batata","بطاطة","Potato","Nourriture"],
+["Matisha","مطيشة","Tomato","Nourriture"],
+["Basla","بصلة","Onion","Nourriture"],
+["Khizou","خيزو","Carrot","Nourriture"],
+["Toum","توم","Garlic","Nourriture"],
+["Felfla","فلفلة","Pepper","Nourriture"],
+["Teffah","تفاح","Apple","Nourriture"],
+["Limun","ليمون","Orange","Nourriture"],
+["Della7","دلاح","Watermelon","Nourriture"],
+["Banane","بانانا","Banana","Nourriture"],
+["Dinjhal","دنجال","Eggplant","Nourriture"],
+["Gara3a","قرعة","Zucchini / Pumpkin","Nourriture"],
+["Couscous","كسكس","Couscous","Nourriture"],
+["Tajine","طاجين","Tajine","Nourriture"],
+["Harira","حريرة","Harira soup","Nourriture"],
+["Shlada","شلادة","Salad","Nourriture"],
+["7lou","حلو","Sweet","Nourriture"],
+["7ar","حار","Spicy / Hot","Nourriture"],
+["Hamed","حامض","Sour","Nourriture"],
+["Tyeb","طيب","Cooked","Nourriture"],
+["M9li","مقلي","Fried","Nourriture"],
+["Mechwi","مشوي","Grilled","Nourriture"],
+// ── MAISON (32) ───────────────────────────────────────────────
+["Dar","دار","House","Maison"],
+["Bit","بيت","Room","Maison"],
+["Kuzina","كوزينة","Kitchen","Maison"],
+["Saloon","صالون","Living room","Maison"],
+["Twilit","توالات","Bathroom","Maison"],
+["Stah","سطح","Roof","Maison"],
+["Bab","باب","Door","Maison"],
+["Sharjem","شرجم","Window","Maison"],
+["Namoussiya","ناموسية","Bed","Maison"],
+["Manta","مانطة","Blanket","Maison"],
+["Mkhadda","مخدة","Pillow","Maison"],
+["Tebla","طبلة","Table","Maison"],
+["Korsi","كرسي","Chair","Maison"],
+["Mraya","مراية","Mirror","Maison"],
+["Fouta","فوطة","Towel","Maison"],
+["Sabon","صابون","Soap","Maison"],
+["Telfaza","تلفزة","TV","Maison"],
+["Tallaia","تلاجة","Fridge","Maison"],
+["Mous","موس","Knife","Maison"],
+["Forshita","فرشيطة","Fork","Maison"],
+["Ma3lqa","معلقة","Spoon","Maison"],
+["Kas","كاس","Glass / Cup","Maison"],
+["Tebsil","طبسيل","Plate","Maison"],
+["Berrad","برراد","Teapot","Maison"],
+["Gamilla","گامله","Pot","Maison"],
+["Zerbiya","زربية","Carpet","Maison"],
+["Sarut","صروط","Key","Maison"],
+["Dow","ضو","Light / Electricity","Maison"],
+["Gaz","گاز","Gas","Maison"],
+["Trawya","تراوية","Curtains","Maison"],
+["Sdader","صدادر","Moroccan couches","Maison"],
+["Maghrafa","مغرفة","Ladle","Maison"],
+// ── VILLE & VOYAGE (34) ───────────────────────────────────────
+["Mdina","مدينة","City","Ville & Voyage"],
+["Zanqa","زنقة","Street","Ville & Voyage"],
+["Hanut","حانوت","Shop","Ville & Voyage"],
+["Souq","سوق","Market","Ville & Voyage"],
+["Sbitar","سبيطار","Hospital","Ville & Voyage"],
+["Mdrasa","مدرسة","School","Ville & Voyage"],
+["Jame3","جامع","Mosque","Ville & Voyage"],
+["Mehatta","محطة","Station","Ville & Voyage"],
+["Tran","تران","Train","Ville & Voyage"],
+["Tobis","طوبيس","City bus","Ville & Voyage"],
+["Taxi","طاكسي","Taxi","Ville & Voyage"],
+["Tomobil","طوموبيل","Car","Ville & Voyage"],
+["Tayara","طيارة","Airplane","Ville & Voyage"],
+["Babor","بابور","Ship / Boat","Ville & Voyage"],
+["Triq","طريق","Road","Ville & Voyage"],
+["Blasa","بلاصة","Place / Seat","Ville & Voyage"],
+["Bher","بحر","Sea","Ville & Voyage"],
+["Plage","بلاج","Beach","Ville & Voyage"],
+["Jbel","جبل","Mountain","Ville & Voyage"],
+["Ghaba","غابة","Forest","Ville & Voyage"],
+["Wad","واد","River","Ville & Voyage"],
+["Blad","بلاد","Country / Hometown","Ville & Voyage"],
+["L-mgh-rib","المغرب","Morocco","Ville & Voyage"],
+["Derb","درب","Alley","Ville & Voyage"],
+["Otel","أوطيل","Hotel","Ville & Voyage"],
+["Bank","بنك","Bank","Ville & Voyage"],
+["Pharmacie","فرماسيان","Pharmacy","Ville & Voyage"],
+["Jami3a","جامعة","University","Ville & Voyage"],
+["Gare","گار","Train station","Ville & Voyage"],
+["Khayma","خيمة","Tent","Ville & Voyage"],
+["L-kharij","الخارج","Abroad","Ville & Voyage"],
+["L-ghorba","الغربة","Living abroad","Ville & Voyage"],
+["L-3asima","العاصمة","Capital city","Ville & Voyage"],
+["L-7ouma","الحومة","Neighbourhood","Ville & Voyage"],
+// ── ADJECTIFS (50) ────────────────────────────────────────────
+["Zwin","زوين","Beautiful / Good","Adjectifs"],
+["Khayeb","خايب","Ugly / Bad","Adjectifs"],
+["Kbir","كبير","Big","Adjectifs"],
+["Sghir","صغير","Small / Young","Adjectifs"],
+["Ghali","غالي","Expensive","Adjectifs"],
+["Rkhis","رخيص","Cheap","Adjectifs"],
+["Skhun","سخون","Hot","Adjectifs"],
+["Bard","بارد","Cold","Adjectifs"],
+["Farhan","فرحان","Happy","Adjectifs"],
+["Mqelleq","مقلق","Sad / Anxious","Adjectifs"],
+["3iyyan","عيان","Tired","Adjectifs"],
+["Mrid","مريض","Sick","Adjectifs"],
+["Thqil","تقيل","Heavy / Slow","Adjectifs"],
+["Khfif","خفيف","Light / Fast","Adjectifs"],
+["Qdim","قديم","Old (object)","Adjectifs"],
+["Jdid","جديد","New","Adjectifs"],
+["Twil","طويل","Tall / Long","Adjectifs"],
+["Qsir","قصير","Short","Adjectifs"],
+["Nqi","نقي","Clean","Adjectifs"],
+["Moussekkh","موسخ","Dirty","Adjectifs"],
+["Amer","عامر","Full","Adjectifs"],
+["Khawi","خاوي","Empty","Adjectifs"],
+["Sahl","سهل","Easy","Adjectifs"],
+["S3iba","صعيبة","Difficult","Adjectifs"],
+["Momkin","ممكن","Possible","Adjectifs"],
+["Musta7il","مستاحيل","Impossible","Adjectifs"],
+["Daki","داكي","Smart / Clever","Adjectifs"],
+["Dar-ouri","ضروري","Necessary","Adjectifs"],
+["Mezyan","مزيان","Good / Nice","Adjectifs"],
+["Wa3er","واعر","Awesome / Cool","Adjectifs"],
+["Mertah","مرتاح","Relaxed","Adjectifs"],
+["M3esseb","معصب","Stressed","Adjectifs"],
+["Jow3an","جوعان","Hungry","Adjectifs"],
+["3etchane","عطشان","Thirsty","Adjectifs"],
+["Nashet","ناشط","Energetic","Adjectifs"],
+["M3az","معاز","Lazy","Adjectifs"],
+["Hnin","هنين","Kind / Tender","Adjectifs"],
+["Qaseh","قاسح","Hard / Tough","Adjectifs"],
+["Z3im","زعيم","Brave","Adjectifs"],
+["Khwafe","خواف","Cowardly","Adjectifs"],
+["M-merteb","مرتب","Organized","Adjectifs"],
+["Merroun","مرون","Messy / Chaotic","Adjectifs"],
+["Mshghoul","مشغول","Busy","Adjectifs"],
+["Msali","مسالي","Free / Available","Adjectifs"],
+["M-3ekkes","معكس","Stubborn","Adjectifs"],
+["M-hettem","مهتم","Interested","Adjectifs"],
+["Bas-sel","باصل","Annoying / Rude","Adjectifs"],
+["M-tiy-yeq","متيق","Confident","Adjectifs"],
+["Mkelrekh","مكلرخ","Stupid / Dumb","Adjectifs"],
+["B-hal b-hal","بحال بحال","The same / Similar","Adjectifs"],
+// ── CORPS & SANTÉ (35) ────────────────────────────────────────
+["Ras","راس","Head","Corps & Santé"],
+["Sh3er","شعر","Hair","Corps & Santé"],
+["3in","عين","Eye","Corps & Santé"],
+["Nif","نيف","Nose","Corps & Santé"],
+["Fumm","فم","Mouth","Corps & Santé"],
+["Wden","ودن","Ear","Corps & Santé"],
+["Snan","سنان","Teeth","Corps & Santé"],
+["Lsan","لسان","Tongue","Corps & Santé"],
+["Hloq","حلق","Throat","Corps & Santé"],
+["Id","يد","Hand / Arm","Corps & Santé"],
+["Rjel","رجل","Leg / Foot","Corps & Santé"],
+["Sbe3","سبع","Finger","Corps & Santé"],
+["Kerch","كرش","Stomach","Corps & Santé"],
+["Dher","ضهر","Back","Corps & Santé"],
+["Qelb","قلب","Heart","Corps & Santé"],
+["Dam","دم","Blood","Corps & Santé"],
+["Sder","صدر","Chest","Corps & Santé"],
+["Rkba","ركبة","Knee","Corps & Santé"],
+["Jeld","جلد","Skin","Corps & Santé"],
+["3del","عضل","Muscle","Corps & Santé"],
+["3dem","عضم","Bone","Corps & Santé"],
+["Ra'a","رئة","Lung","Corps & Santé"],
+["Kbid","كبد","Liver","Corps & Santé"],
+["S-seha","الصحة","Health","Corps & Santé"],
+["D-dwa","الدواء","Medicine","Corps & Santé"],
+["Skhana","سخانة","Fever","Corps & Santé"],
+["Koha","كحة","Cough","Corps & Santé"],
+["Wje3","وجع","Pain","Corps & Santé"],
+["Rwah","رواح","Cold / Flu","Corps & Santé"],
+["D-doukha","الدوخة","Dizziness","Corps & Santé"],
+["3amaliya","عملية","Surgery","Corps & Santé"],
+["Hessiya","حساسية","Allergy","Corps & Santé"],
+["Tbib","طبيب","Doctor","Corps & Santé"],
+["L-fatigue","الفاتيگ","Fatigue","Corps & Santé"],
+["Moussa3ada","مساعدة","Help / Assistance","Corps & Santé"],
+// ── COULEURS (15) ─────────────────────────────────────────────
+["Byed","بيض","White","Couleurs"],
+["Khel","خل","Black","Couleurs"],
+["Hmer","حمر","Red","Couleurs"],
+["Zreq","زرق","Blue","Couleurs"],
+["Khder","خضر","Green","Couleurs"],
+["Sfer","صفر","Yellow","Couleurs"],
+["Limuni","ليموني","Orange","Couleurs"],
+["Qehwi","قهوي","Brown","Couleurs"],
+["Gris","گري","Grey","Couleurs"],
+["Wahli","واهلي","Purple","Couleurs"],
+["Wrdi","وردي","Pink","Couleurs"],
+["Dhbi","ذهبي","Golden","Couleurs"],
+["Fdi","فضي","Silver","Couleurs"],
+["Klawi","كلاوي","Dark blue","Couleurs"],
+["Bordo","بوردو","Burgundy","Couleurs"],
+// ── CONNECTEURS & ADVERBES (50) ───────────────────────────────
+["Bezzaf","بزاف","A lot","Connecteurs"],
+["Shwiya","شوية","A little","Connecteurs"],
+["Walakin","ولاكين","But","Connecteurs"],
+["Hit","حيت","Because","Connecteurs"],
+["Bash","باش","So that / In order to","Connecteurs"],
+["Bla","بلا","Without","Connecteurs"],
+["M3a","مع","With (person)","Connecteurs"],
+["Ghir","غير","Only / Just","Connecteurs"],
+["Mashi","ماشي","Not","Connecteurs"],
+["Wallu","والو","Nothing","Connecteurs"],
+["Fi l-haqiqa","في الحقيقة","In reality","Connecteurs"],
+["B-saraha","بصراحة","Honestly","Connecteurs"],
+["Khousousan","خصوصا","Especially","Connecteurs"],
+["Teqriban","تقريبا","Almost / Approximately","Connecteurs"],
+["Bel-3ani","بالعاني","On purpose","Connecteurs"],
+["Ghaliban","غالبا","Mostly","Connecteurs"],
+["Nadiran","نادرا","Rarely","Connecteurs"],
+["Wakh-kha","وخا","Even though","Connecteurs"],
+["Ila","إلى","If","Connecteurs"],
+["Kif-ma","كيفما","As / Like","Connecteurs"],
+["Fin-ma","فينما","Wherever","Connecteurs"],
+["3la hasseb","على حسب","Depending on","Connecteurs"],
+["Dak-shi 3lash","داكشي علاش","That is why","Connecteurs"],
+["Men ba3d","من بعد","After","Connecteurs"],
+["Men qbel","من قبل","Before","Connecteurs"],
+["Hta","حتى","Until / Also","Connecteurs"],
+["Mni","مني","When (conjunction)","Connecteurs"],
+["Bdabt","بالضبط","Exactly","Connecteurs"],
+["Yemken","يمكن","Maybe","Connecteurs"],
+["Mohim","مهم","Anyway / The point is","Connecteurs"],
+["B-nisba l-","بالنسبة ل","Regarding / For","Connecteurs"],
+["F-blasst","فبلاست","Instead of","Connecteurs"],
+["Hda","حدا","Near / Next to","Connecteurs"],
+["Be3da","بعدا","At least / Already","Connecteurs"],
+["Awel merra","أول مرة","First time","Connecteurs"],
+["Akher merra","آخر مرة","Last time","Connecteurs"],
+["Dima","ديما","Always","Connecteurs"],
+["Dghya","دغية","Quickly","Connecteurs"],
+["T-teqal","تتقل","Slowly","Connecteurs"],
+["Shwiya b-shwiya","شوية بشوية","Little by little","Connecteurs"],
+["Daba daba","دابا دابا","Right now","Connecteurs"],
+["Bla may-3ref","بلا مايعرف","Without him knowing","Connecteurs"],
+["Kif dima","كيف ديما","As usual","Connecteurs"],
+["Bezzaf d-l-merrat","بزاف ديال المرات","Many times","Connecteurs"],
+["Chi haja","شي حاجة","Something","Connecteurs"],
+["Hata wahed","حتى واحد","No one","Connecteurs"],
+["3la wed","على وداد","Because of / For","Connecteurs"],
+["Binnama","بينما","While / Whereas","Connecteurs"],
+["Binatna","بيناتنا","Between us","Connecteurs"],
+["Ay","أي","Any","Connecteurs"],
+// ── ÉMOTIONS & ÉTATS (20) ─────────────────────────────────────
+["M-sel-lek","مسلك","Getting by (just okay)","Émotions"],
+["M-hem-eq","مهموق","Crazy / Amazing","Émotions"],
+["Ts-it","تسيط","Busy (slang)","Émotions"],
+["F-shkel","فشكل","Weird / Unique","Émotions"],
+["M-mer-red","ممرد","Annoying","Émotions"],
+["M-nes-ni","منسني","Bored","Émotions"],
+["M-chegh-oul","مشغول","Preoccupied","Émotions"],
+["Ha-shm-an","هاشمان","Embarrassed","Émotions"],
+["M-sel-lem","مسلم","Peaceful / At peace","Émotions"],
+["M-ad-deb","مؤدب","Polite","Émotions"],
+["M-reb-bi","مربي","Well-behaved","Émotions"],
+["Mot-cha-im","متشائم","Pessimistic","Émotions"],
+["Mote-fayil","متفائل","Optimistic","Émotions"],
+["Sachrane","سكران","Drunk","Émotions"],
+["Sayem","صايم","Fasting","Émotions"],
+["Ghadi","غادي","Going","Émotions"],
+["Jay","جاي","Coming","Émotions"],
+["Chaba","شابة","Young woman","Émotions"],
+["Rajel","راجل","Man","Émotions"],
+["Mra","مرا","Woman","Émotions"],
+// ── ABSTRAIT & CONCEPTS (35) ──────────────────────────────────
+["L-horriya","الحرية","Freedom","Abstrait"],
+["L-ma3na","المعنى","Meaning","Abstrait"],
+["L-haq","الحق","Truth / Right","Abstrait"],
+["L-ghalat","الغلط","Mistake","Abstrait"],
+["L-ferha","الفرحة","Joy","Abstrait"],
+["T-teqa","الثقة","Trust","Abstrait"],
+["L-khatar","الخطر","Danger","Abstrait"],
+["L-3ada","العادة","Habit","Abstrait"],
+["L-mo-stabal","المستقبل","The future","Abstrait"],
+["L-madi","الماضي","The past","Abstrait"],
+["Ar-rai","الراي","Opinion","Abstrait"],
+["L-qarar","القرار","Decision","Abstrait"],
+["An-najah","النجاح","Success","Abstrait"],
+["Al-khouf","الخوف","Fear","Abstrait"],
+["Al-houb","الحب","Love","Abstrait"],
+["As-sabr","الصبر","Patience","Abstrait"],
+["Fikra","فكرة","Idea","Abstrait"],
+["Mushkil","مشكيل","Problem","Abstrait"],
+["Hal","حل","Solution","Abstrait"],
+["Z-har","الزهر","Luck","Abstrait"],
+["Raha","راحة","Rest / Comfort","Abstrait"],
+["Sbab","سبب","Reason","Abstrait"],
+["3ars","عرس","Wedding","Abstrait"],
+["3id","عيد","Holiday / Celebration","Abstrait"],
+["L-7ayat","الحياة","Life","Abstrait"],
+["L-mout","الموت","Death","Abstrait"],
+["Hshouma","حشومة","Shameful","Abstrait"],
+["L-3ar","العار","Dishonor","Abstrait"],
+["L-krah","الكراهية","Hate","Abstrait"],
+["L-ghira","الغيرة","Jealousy","Abstrait"],
+["L-i7tiram","الاحترام","Respect","Abstrait"],
+["L-karama","الكرامة","Dignity","Abstrait"],
+["L-taqalid","التقاليد","Traditions","Abstrait"],
+["L-7ad","الحد","Limit / Border","Abstrait"],
+["L-for-ssa","الفرصة","Opportunity","Abstrait"],
+// ── SPIRITUEL (20) ────────────────────────────────────────────
+["Allah","الله","God","Spirituel"],
+["Kitab l-Muqaddas","الكتاب المقدس","Bible","Spirituel"],
+["Salat","الصلاة","Prayer","Spirituel"],
+["Mela'ika","الملائكة","Angels","Spirituel"],
+["Ajr","أجر","Reward","Spirituel"],
+["Khayr","خير","Goodness","Spirituel"],
+["Sabr","صبر","Patience","Spirituel"],
+["Niya","نية","Intention","Spirituel"],
+["L-imane","الإيمان","Faith","Spirituel"],
+["L-din","الدين","Religion","Spirituel"],
+["Tawba","التوبة","Repentance","Spirituel"],
+["Da3wa","الدعوة","Preaching / Invitation","Spirituel"],
+["Amana","الأمانة","Honesty / Integrity","Spirituel"],
+["3adl","العدل","Justice","Spirituel"],
+["Rahmah","الرحمة","Mercy","Spirituel"],
+["L-3ibada","العبادة","Worship","Spirituel"],
+["Sallat","صلاة","To pray","Spirituel"],
+["L-mo7awala","المحاولة","Attempt / Effort","Spirituel"],
+["L-waqi3","الواقع","Reality","Spirituel"],
+["L-khayal","الخيال","Imagination","Spirituel"],
+// ── VÊTEMENTS (20) ───────────────────────────────────────────
+["Kamija","كميجة","Shirt","Vêtements"],
+["Serwal","سروال","Pants","Vêtements"],
+["Sbat","سباط","Shoes","Vêtements"],
+["Tkasher","تكاشر","Socks","Vêtements"],
+["Jakita","جاكيطة","Jacket","Vêtements"],
+["Kebbout","كيبوط","Coat","Vêtements"],
+["Jellaba","جلابة","Djellaba","Vêtements"],
+["Belgha","بلغة","Slippers","Vêtements"],
+["Saka","ساكا","Bag","Vêtements"],
+["Magana","مگانة","Watch","Vêtements"],
+["Khatem","خاتم","Ring","Vêtements"],
+["Silsila","سيلسيلة","Necklace","Vêtements"],
+["Smit","سميط","Belt","Vêtements"],
+["Mdader","مضادر","Glasses","Vêtements"],
+["Tageyya","طقية","Cap / Beanie","Vêtements"],
+["Keswa","كسوة","Dress","Vêtements"],
+["Sebniya","سبنية","Headscarf","Vêtements"],
+["Kandoura","قندورة","Light tunic","Vêtements"],
+["Jib","جيب","Pocket","Vêtements"],
+["Halaqat","حلقات","Earrings","Vêtements"],
+// ── ANIMAUX (20) ─────────────────────────────────────────────
+["Mesh","مش","Cat","Animaux"],
+["Kelb","كلب","Dog","Animaux"],
+["3awd","عاود","Horse","Animaux"],
+["Hmar","حمار","Donkey","Animaux"],
+["Begra","بگرة","Cow","Animaux"],
+["Huli","حولي","Sheep","Animaux"],
+["Me3za","معزة","Goat","Animaux"],
+["Dajaja","دجاجة","Hen / Chicken","Animaux"],
+["Far","فار","Mouse","Animaux"],
+["Farasha","فراشة","Butterfly","Animaux"],
+["L-teer","الطير","Bird","Animaux"],
+["L-sb3","السبع","Lion","Animaux"],
+["Debbana","دبانة","Fly (insect)","Animaux"],
+["L-7ens","الحنش","Snake","Animaux"],
+["L-doub","الدوب","Bear","Animaux"],
+["L-ghzal","الغزال","Gazelle","Animaux"],
+["L-be3oud","البعود","Mosquito","Animaux"],
+["Samaka","سمكة","Fish","Animaux"],
+["Nems","نمس","Weasel / Mongoose","Animaux"],
+["Doud","دود","Worms","Animaux"],
+// ── NATURE (18) ───────────────────────────────────────────────
+["Sma","سما","Sky","Nature"],
+["Shems","شمس","Sun","Nature"],
+["Qmer","قمر","Moon","Nature"],
+["Njoum","نجوم","Stars","Nature"],
+["Shta","شتا","Rain","Nature"],
+["Tlj","تلج","Snow","Nature"],
+["Rih","ريح","Wind","Nature"],
+["Shab","شاب","Clouds","Nature"],
+["Ard","أرض","Earth / Ground","Nature"],
+["Shajra","شجرة","Tree","Nature"],
+["Warda","وردة","Flower","Nature"],
+["Hajra","حجرة","Stone","Nature"],
+["Remla","رملة","Sand","Nature"],
+["Trabe","ترابة","Soil / Dirt","Nature"],
+["Ghiss","غيس","Mud","Nature"],
+["Bher","بحر","Sea","Nature"],
+["Jbel","جبل","Mountain","Nature"],
+["Wad","واد","River","Nature"],
+// ── PROFESSIONS (22) ─────────────────────────────────────────
+["Tbib","طبيب","Doctor","Professions"],
+["Fermli","فرملي","Nurse","Professions"],
+["Oustad","أستاد","Teacher","Professions"],
+["Taleb","طالب","Student","Professions"],
+["Polis","بوليس","Police","Professions"],
+["Khaddam","خدام","Worker","Professions"],
+["Bezzar","بزار","Butcher","Professions"],
+["Khoddar","خضار","Vegetable seller","Professions"],
+["Moul l-hanout","مول الحانوت","Shopkeeper","Professions"],
+["Moul taxi","مول الطاكسي","Taxi driver","Professions"],
+["Sabbagh","صباغ","Painter","Professions"],
+["Nejjar","نجار","Carpenter","Professions"],
+["Trisyan","تريسيان","Electrician","Professions"],
+["Plombyi","بلومبيي","Plumber","Professions"],
+["Khayyat","خياط","Tailor","Professions"],
+["Mudir","مدير","Manager / Boss","Professions"],
+["Sha7al","شحال","How much (seller)","Professions"],
+["Coiffeur","كوافور","Barber / Hairdresser","Professions"],
+["Garsone","گارصون","Waiter","Professions"],
+["Fermasi","فرماسي","Pharmacist","Professions"],
+["Pompiya","بومبية","Firefighter","Professions"],
+["Sha7ed","شاهد","Witness","Professions"],
+// ── ÉDUCATION & VOYAGES (25) ─────────────────────────────────
+["Madrasa","مدرسة","School","Éducation"],
+["Jami3a","جامعة","University","Éducation"],
+["Ustade","أستاد","Teacher","Éducation"],
+["Tilmid","تلميذ","Student / Pupil","Éducation"],
+["Dars","درس","Lesson","Éducation"],
+["Imti7an","امتحان","Exam","Éducation"],
+["L-3otla","العطلة","Holiday / Vacation","Éducation"],
+["Passeport","باصبور","Passport","Éducation"],
+["Visa","فيزا","Visa","Éducation"],
+["Safar","سفر","Travel","Éducation"],
+["Rezervation","ريزيرفاسيون","Reservation","Éducation"],
+["Valise","واليز","Suitcase","Éducation"],
+["L-douane","الديوانة","Customs","Éducation"],
+["L-muntar","المنطار","Airport","Éducation"],
+["L-kharita","الخريطة","Map","Éducation"],
+["L-logha","اللغة","Language","Éducation"],
+["Darija","الدارجة","Moroccan dialect","Éducation"],
+["L-3arbiya","العربية","Arabic","Éducation"],
+["L-frençawiya","الفرنساوية","French","Éducation"],
+["L-negli-ziya","النيغليزية","English","Éducation"],
+["Mostawa","مستوى","Level","Éducation"],
+["Diploma","ديبلوم","Diploma","Éducation"],
+["Baxir","باكالوريا","High school diploma","Éducation"],
+["L-moshara-ka","المشاركة","Participation","Éducation"],
+["L-muna-9acha","المناقشة","Discussion","Éducation"],
+// ── TECH, TRAVAIL & ADMIN (40) ────────────────────────────────
+["Res-ala","رسالة","Message","Tech & Travail"],
+["L-internet","الإنترنت","Internet","Tech & Travail"],
+["Appel","أبيل","Call","Tech & Travail"],
+["Chargeur","شارجور","Charger","Tech & Travail"],
+["Batterie","باطاري","Battery","Tech & Travail"],
+["Sifet","سيفت","To send","Tech & Travail"],
+["Tsawer","تصور","Photos","Tech & Travail"],
+["Telecharji","تيلشارجي","To download","Tech & Travail"],
+["Compte","كونت","Account","Tech & Travail"],
+["Mot-passe","موباس","Password","Tech & Travail"],
+["PC","بيسي","Computer","Tech & Travail"],
+["Sharika","شركة","Company","Tech & Travail"],
+["Ijtima3","اجتماع","Meeting","Tech & Travail"],
+["Khidma","خدمة","Work / Job","Tech & Travail"],
+["Khibra","خبرة","Experience","Tech & Travail"],
+["Mo3ahada","معاهدة","Contract","Tech & Travail"],
+["Mash-rou3","مشروع","Project","Tech & Travail"],
+["Flous","فلوس","Money","Tech & Travail"],
+["Fatora","فاتورة","Bill / Invoice","Tech & Travail"],
+["Warqa","ورقة","Document / Paper","Tech & Travail"],
+["Taman","ثمان","Price","Tech & Travail"],
+["Conge","كونجي","Vacation / Leave","Tech & Travail"],
+["Idara","إدارة","Administration / Office","Tech & Travail"],
+["Qanoun","قانون","Law","Tech & Travail"],
+["Siyasa","سياسة","Politics","Tech & Travail"],
+["Iqtisad","اقتصاد","Economy","Tech & Travail"],
+["D-doula","الدولة","The State / Government","Tech & Travail"],
+["Milaf","ملف","File / Folder","Tech & Travail"],
+["Sh-har","شهر","Salary / Month","Tech & Travail"],
+["I3lam","إعلام","Media","Tech & Travail"],
+["Akhbar","أخبار","News","Tech & Travail"],
+["S-shari-at","الشبكات","Social media","Tech & Travail"],
+["Mota-bi3in","المتابعين","Followers","Tech & Travail"],
+["L-kra","الكراء","Rent","Tech & Travail"],
+["L-flous","الفلوس","Money (general)","Tech & Travail"],
+["Sar-raf","صراف","Money exchanger / ATM","Tech & Travail"],
+["Taqarir","تقارير","Reports","Tech & Travail"],
+["Mo-ah-hilat","المؤهلات","Qualifications","Tech & Travail"],
+["3qd l-izdiyad","عقد الازدياد","Birth certificate","Tech & Travail"],
+["Hala madaniya","الحالة المدنية","Civil status","Tech & Travail"],
+// ── MÉDICAL (15) ──────────────────────────────────────────────
+["T-tehlila","التحليلة","Blood test / Analysis","Médical"],
+["L-radio","الراديو","X-ray","Médical"],
+["L-mo-laqa","الملقى","Medical appointment","Médical"],
+["Z-zwaj","الزواج","Marriage","Médical"],
+["T-toliq","الطلاق","Divorce","Médical"],
+["Chouka","شوكة","Injection","Médical"],
+["L-ghda","الغذاء","Nutrition","Médical"],
+["Nqawiya","نقاوية","Hygiene","Médical"],
+["Wzan","وزن","Weight","Médical"],
+["T-tawil","الطول","Height","Médical"],
+["3lamat hayawiya","علامات حيوية","Vital signs","Médical"],
+["Msar-en","المصارين","Intestines","Médical"],
+["K-la","الكلى","Kidneys","Médical"],
+["Ra-a","الرئة","Lung","Médical"],
+["Kb-id","الكبد","Liver","Médical"],
+// ── MAISON — KITCHENWARE extra (12) ──────────────────────────
+["Maqla","المقلاة","Frying pan","Cuisine"],
+["Siniya","صينية","Tray","Cuisine"],
+["Zlafa","زلافة","Bowl (soup)","Cuisine"],
+["Shekka","شكة","Grater","Cuisine"],
+["Chit-a d-snan","شيطة ديال السنان","Toothbrush","Cuisine"],
+["Donitrifis","دونتيفريس","Toothpaste","Cuisine"],
+["Raswar","راسوار","Razor","Cuisine"],
+["Mshat","مشاط","Comb","Cuisine"],
+["Jaks","جاكس","Scouring pad","Cuisine"],
+["Jaffaf","جفاف","Mop","Cuisine"],
+["Chit-a","شيطة","Brush","Cuisine"],
+["Sh-taba","شطابة","Broom","Cuisine"],
+// ── LOISIRS & CULTURE (18) ────────────────────────────────────
+["L-kora","الكرة","Football / Ball","Loisirs"],
+["L-match","الماتش","Match / Game","Loisirs"],
+["L-ferqa","الفرقة","Team","Loisirs"],
+["L-3id","العيد","Holiday / Eid","Loisirs"],
+["Ramadan","رمضان","Ramadan","Loisirs"],
+["L-7enna","الحنة","Henna","Loisirs"],
+["L-mousiqa","الموسيقى","Music","Loisirs"],
+["L-flam","الفلام","Movies / Films","Loisirs"],
+["L-ktab","الكتاب","Book","Loisirs"],
+["L-jarida","الجريدة","Newspaper","Loisirs"],
+["L-radio","الراديو","Radio","Loisirs"],
+["L-tilfaza","التلفزة","Television","Loisirs"],
+["Piscine","بيسين","Pool","Loisirs"],
+["Gym","جيم","Gym","Loisirs"],
+["Jardin","جاردان","Garden","Loisirs"],
+["L-garage","الگاراج","Garage","Loisirs"],
+["L-3imara","العمارة","Building","Loisirs"],
+["L-asansseur","الأصانسير","Elevator","Loisirs"],
+// ── IDIOMES & PHRASES FIXES (12) ─────────────────────────────
+["Ma-fiya ma","مافياما","I don't feel like","Idiomes"],
+["3la ras w l-3in","على الراس والعين","With pleasure","Idiomes"],
+["Dr-eb d-doura","ضرب الدورة","Take a look / walk","Idiomes"],
+["Ma-3end-i may-dar","ماعنديش مايدار","I have nothing to do","Idiomes"],
+["Hshouma 3lik","حشومة عليك","Shame on you","Idiomes"],
+["M-shat 3lik l-hal","مشاتعليك الحال","You are late","Idiomes"],
+["L-lah y-3tik s-seha","الله يعطيك الصحة","May God give you health","Idiomes"],
+["Ma-shi khtari","ماشي اختياري","Not my choice","Idiomes"],
+["Wakhkha wakhkha","واخا واخا","OK OK / Fine fine","Idiomes"],
+["F-dqiga","فالدقيقة","In a minute","Idiomes"],
+["Bla may-khles","بلا مايخلص","Without paying","Idiomes"],
+["3ti l-sa3a l-rass-ek","عطي الساعة للراسك","Take time for yourself","Idiomes"],
+].map(r=>({l:r[0],a:r[1],e:r[2],c:r[3]}));
+
+// ══════════════════════════════════════════════════════════
+// PERSISTENCE — localStorage
+// ══════════════════════════════════════════════════════════
+const LS = {
+  get(k){try{return JSON.parse(localStorage.getItem('dm3_'+k))}catch{return null}},
+  set(k,v){try{localStorage.setItem('dm3_'+k,JSON.stringify(v))}catch{}},
+};
+
+// SRS per word: {interval, ease, due, reps, lapses}
+function getSRS(){return LS.get('srs')||{};}
+function saveSRS(s){LS.set('srs',s);}
+function getStats(){return LS.get('stats')||{total:0,correct:0,bestStreak:0,sessions:{},learnedWords:{},missedWords:{}};}
+function saveStats(s){LS.set('stats',s);}
+
+// SRS SM-2 update
+function srsUpdate(key, correct){
+  const s = getSRS();
+  const now = Date.now();
+  const w = s[key] || {interval:1, ease:2.5, due:now, reps:0, lapses:0, consec:0};
+  if(correct){
+    w.reps++;
+    w.consec=(w.consec||0)+1;
+    if(w.reps===1) w.interval=1;
+    else if(w.reps===2) w.interval=4;
+    else w.interval=Math.round(w.interval*w.ease);
+    w.ease=Math.max(1.3, w.ease+0.1);
+  } else {
+    w.lapses++;
+    w.reps=0; w.consec=0; w.interval=1;
+    w.ease=Math.max(1.3, w.ease-0.2);
+  }
+  w.due = now + w.interval*24*60*60*1000;
+  s[key]=w; saveSRS(s);
+  return w;
+}
+
+function srsLabel(key){
+  if(learnedSet.has(key)) return 'mastered';
+  const s=getSRS(); const w=s[key];
+  if(!w) return 'new';
+  if(w.reps<=1) return 'learning';
+  return 'review';
+}
+
+function srsDue(key){
+  const s=getSRS(); const w=s[key];
+  if(!w) return true;
+  return Date.now()>=w.due;
+}
+
+// ══════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════
+let mode='arabic', activeCat='Tous', current=null;
+let score=0, streak=0, total=0, correct_count=0, bestStreakSession=0;
+let isFlipped=false, missedQueue=[], wordCount=0;
+let learnedSet=new Set();
+let fontSize='normal';
+
+// MC state
+let mcMode='arabic', mcActiveCat='Tous', mcCurrent=null, mcScore=0, mcTotal=0;
+let mcLocked=false;
+
+// Listen state
+let lisActiveCat='Tous';
+
+const cats=['Tous',...new Set(V.map(w=>w.c))];
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+function init(){
+  loadCustomWords();
+  const st=getStats();
+  learnedSet=new Set(Object.keys(st.learnedWords||{}));
+  document.getElementById('subtitleTxt').textContent=V.length+' mots · SRS · دارجة';
+  document.getElementById('totalCount').textContent=V.length;
+
+  const allCats=['Tous',...new Set(V.map(w=>w.c))];
+  buildCatRow('catRow', allCats, activeCat, c=>setCat(c));
+  buildCatRow('mcCatRow', allCats, mcActiveCat, c=>{mcActiveCat=c; refreshMCCats(); nextMC();});
+  buildBrowserCats();
+  buildStreakBar();
+  updateLearnedCount();
+  // Sync autoplay button
+  const apBtn=document.getElementById('autoPlayBtn');
+  if(apBtn){ apBtn.textContent=autoPlay?'🔊 Auto: ON':'🔇 Auto: OFF'; apBtn.style.opacity=autoPlay?'1':'0.5'; }
+
+  document.getElementById('answerInput').addEventListener('keydown',e=>{if(e.key==='Enter')checkAnswer();});
+  document.getElementById('phInput').addEventListener('keydown',e=>{if(e.key==='Enter')checkPhrase();});
+  document.getElementById('phBlankInput').addEventListener('keydown',e=>{if(e.key==='Enter')checkBlank();});
+  document.getElementById('p2Input').addEventListener('keydown',e=>{if(e.key==='Enter')checkP2();});
+  document.getElementById('conjInput').addEventListener('keydown',e=>{if(e.key==='Enter')checkConj();});
+
+  // Pre-load speech voices
+  if(speechSynthesis.onvoiceschanged!==undefined) speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
+
+  setupSwipe();
+
+  nextWord();
+  nextMC();
+  recordSession();
+}
+
+function buildCatRow(id, catList, active, onSelect){
+  const el=document.getElementById(id); el.innerHTML='';
+  catList.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='cat-pill'+(c===active?' active':'');
+    const n=c==='Tous'?V.length:V.filter(w=>w.c===c).length;
+    const learned=c==='Tous'?learnedSet.size:V.filter(w=>w.c===c&&learnedSet.has(w.l)).length;
+    const mastered=learned===n&&n>0;
+    if(mastered) b.classList.add('mastered');
+    b.textContent=c+' ('+n+')';
+    b.onclick=()=>{
+      document.querySelectorAll('#'+id+' .cat-pill').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      onSelect(c);
+    };
+    el.appendChild(b);
+  });
+}
+
+function buildStreakBar(){
+  const el=document.getElementById('streakBar'); el.innerHTML='';
+  for(let i=0;i<10;i++){
+    const d=document.createElement('div');
+    d.className='streak-dot'; d.id='sd'+i;
+    el.appendChild(d);
+  }
+}
+
+function updateStreakBar(){
+  for(let i=0;i<10;i++){
+    const d=document.getElementById('sd'+i);
+    d.className='streak-dot'+(i<streak?' '+(streak>=5?'fire':'on'):'');
+  }
+}
+
+function updateLearnedCount(){
+  document.getElementById('learnedCount').textContent=learnedSet.size;
+  document.getElementById('totalCount').textContent=V.length;
+  // Also update the pool indicator — exclude learned from total
+  const remaining=V.length-learnedSet.size;
+  const sub=document.getElementById('totalCount');
+  if(sub) sub.textContent=V.length+' ('+remaining+' restants)';
+}
+
+// ══════════════════════════════════════════════════════════
+// PANELS
+// ══════════════════════════════════════════════════════════
+function showPanel(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  const target=document.getElementById('panel-'+id);
+  if(!target) return;
+  target.classList.add('active');
+  document.querySelectorAll('.main-tab').forEach((t,i)=>{
+    const panels=['quiz','choix','stats','vocab','ajouter','phrases','phrases2','conjugaison'];
+    t.classList.toggle('active',panels[i]===id);
+  });
+  if(id==='stats') renderStats();
+  if(id==='vocab') renderTable();
+  if(id==='ajouter') renderCustomWords();
+  if(id==='phrases') nextPhrase();
+  if(id==='phrases2') nextP2();
+  if(id==='conjugaison'){ renderConjTable(); renderTensePicker(); nextConj(); }
+}
+
+// ══════════════════════════════════════════════════════════
+// QUIZ CORE
+// ══════════════════════════════════════════════════════════
+function getPool(cat){
+  const base=(cat||activeCat)==='Tous'?V:V.filter(w=>w.c===(cat||activeCat));
+  return base.filter(w=>!learnedSet.has(w.l));
+}
+
+function pickWord(){
+  // Prioritise SRS due words
+  const pool=getPool();
+  if(pool.length===0) return null;
+  const due=pool.filter(w=>srsDue(w.l));
+  if(due.length>0 && Math.random()<0.7) return due[Math.floor(Math.random()*due.length)];
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+function nextWord(){
+  wordCount++;
+  // Every 5 words revisit a missed word
+  if(missedQueue.length>0 && wordCount%5===0){
+    current=missedQueue.shift();
+  } else {
+    current=pickWord();
+    if(!current){ showFeedback('🎉 Tous les mots maîtrisés dans cette catégorie !','correct'); return; }
+  }
+  isFlipped=false;
+  document.getElementById('flashcard').classList.remove('flipped');
+
+  const wordEl=document.getElementById('cardWord');
+  wordEl.className='card-word'+(fontSize==='large'?' large':'');
+  document.getElementById('cardCat').textContent=current.c;
+
+  // SRS badge
+  const srsEl=document.getElementById('cardSRS');
+  const lbl=srsLabel(current.l);
+  srsEl.textContent=lbl==='new'?'Nouveau':lbl==='learning'?'En cours':lbl==='mastered'?'⭐ Maîtrisé':'Révision';
+  srsEl.className='card-srs '+lbl;
+
+  if(mode==='arabic'){
+    wordEl.classList.add('arabic'); wordEl.textContent=current.a;
+    document.getElementById('answerInput').placeholder='English translation…';
+  } else if(mode==='latin'){
+    wordEl.textContent=current.l;
+    document.getElementById('answerInput').placeholder='English translation…';
+  } else {
+    // EN → Arabe: show English, type Arabic script
+    wordEl.textContent=current.e;
+    document.getElementById('answerInput').placeholder='اكتب بالعربية…';
+    document.getElementById('answerInput').setAttribute('dir','rtl');
+    document.getElementById('answerInput').style.fontFamily="'Noto Sans Arabic', serif";
+    document.getElementById('answerInput').style.fontSize='17px';
+  }
+  // Write back-face AFTER flip animation
+  setTimeout(()=>{
+    if(mode==='en') document.getElementById('cardAnswer').textContent=current.a+' · '+current.l;
+    else document.getElementById('cardAnswer').textContent=current.e;
+  },560);
+
+  resetInput();
+  updateMissedBadge();
+  autoSpeak(current);
+  document.getElementById('answerInput').focus();
+}
+
+function setMode(m){
+  mode=m;
+  ['Arabic','Latin','En'].forEach(x=>document.getElementById('mode'+x).classList.toggle('active',m===x.toLowerCase()));
+  // Reset input styling
+  const inp=document.getElementById('answerInput');
+  if(m!=='en'){
+    inp.setAttribute('dir','ltr');
+    inp.style.fontFamily='';
+    inp.style.fontSize='';
+  }
+  nextWord();
+}
+
+function setCat(c){
+  activeCat=c;
+  score=0;streak=0;total=0;correct_count=0;missedQueue=[];wordCount=0;
+  ['scoreVal','streakVal','totalVal'].forEach(id=>document.getElementById(id).textContent=0);
+  document.getElementById('pctVal').textContent='—';
+  document.getElementById('progressFill').style.width='0%';
+  updateStreakBar();
+  nextWord();
+}
+
+function skipWord(){
+  if(current) missedQueue.push(current);
+  clearFeedback(); setActionsMode('default'); nextWord();
+}
+
+function dontKnow(){
+  if(!current) return;
+  // Add to review queue (no wrong-answer penalty on score)
+  if(!missedQueue.find(w=>w.l===current.l)) missedQueue.push(current);
+  updateMissedBadge();
+  // Update SRS as a lapse
+  srsUpdate(current.l, false);
+  // Show the answer on the card
+  document.getElementById('flashcard').classList.add('flipped');
+  isFlipped=true;
+  const ans=mode==='en'?current.a+' · '+current.l:current.e;
+  showFeedback('👁 '+ans,'wrong');
+  // Disable input while showing
+  const input=document.getElementById('answerInput');
+  input.disabled=true;
+  setTimeout(()=>{
+    input.disabled=false;
+    nextWord();
+  }, 2000);
+}
+
+function tryAgain(){
+  clearFeedback(); setActionsMode('default');
+  const i=document.getElementById('answerInput');
+  i.value=''; i.classList.remove('correct','wrong','shake'); i.focus();
+}
+
+function reviewMissed(){
+  if(missedQueue.length===0) return;
+  current=missedQueue.shift();
+  clearFeedback(); setActionsMode('default');
+  isFlipped=false;
+  document.getElementById('flashcard').classList.remove('flipped');
+  const wordEl=document.getElementById('cardWord');
+  wordEl.className='card-word';
+  document.getElementById('cardCat').textContent=current.c;
+  if(mode==='arabic'){wordEl.classList.add('arabic');wordEl.textContent=current.a;}
+  else if(mode==='latin'){wordEl.textContent=current.l;}
+  else{wordEl.textContent=current.e;}
+  setTimeout(()=>{
+    if(mode==='en') document.getElementById('cardAnswer').textContent=current.a+' · '+current.l;
+    else document.getElementById('cardAnswer').textContent=current.e;
+  },560);
+  resetInput();
+  document.getElementById('answerInput').focus();
+}
+
+function setActionsMode(m){
+  document.getElementById('actionsDefault').style.display=m==='default'?'flex':'none';
+  document.getElementById('actionsWrong').style.display=m==='wrong'?'flex':'none';
+  document.getElementById('reviewBtn').style.display=missedQueue.length>0?'block':'none';
+}
+
+function updateMissedBadge(){
+  document.getElementById('missedVal').textContent=missedQueue.length;
+  document.getElementById('reviewBtn').style.display=missedQueue.length>0?'block':'none';
+}
+
+function checkAnswer(){
+  if(!current) return;
+  const input=document.getElementById('answerInput');
+  const val=input.value.trim();
+  if(!val) return;
+
+  total++; document.getElementById('totalVal').textContent=total;
+
+  const ok = checkAccepted(val, current, mode);
+
+  function checkAccepted(val, word, mode){
+    const v = norm(val);
+    if(mode==='en'){
+      // Accept: exact Arabic, or Arabizi, or any meaningful Arabic word from the answer
+      if(v === norm(word.a)) return true;
+      if(v === norm(word.l)) return true;
+      // Accept partial: if val appears inside the Arabic answer
+      if(word.a && word.a.includes(val.trim()) && val.trim().length > 1) return true;
+      // Accept if answer words contain the input
+      const ansWords = word.a.split(/\s+/).filter(w=>w.length>1);
+      if(ansWords.some(w=>norm(w)===v)) return true;
+      return false;
+    } else {
+      // arabic/latin modes: accept exact English, or if input is contained in answer
+      if(v === norm(word.e)) return true;
+      // Accept if any word of the English answer matches
+      const ansWords = norm(word.e).split(/\s+/).filter(w=>w.length>2);
+      if(ansWords.length > 0 && ansWords.some(w=>v===w)) return true;
+      // Accept if input is a prefix of the answer (at least 4 chars)
+      if(v.length >= 4 && norm(word.e).startsWith(v)) return true;
+      return false;
+    }
+  }
+
+  // Update SRS
+  const srsResult = srsUpdate(current.l, ok);
+
+  // Update global stats
+  const st=getStats();
+  st.total=(st.total||0)+1;
+  if(ok) st.correct=(st.correct||0)+1;
+  const mw=st.missedWords||{};
+  if(!ok){ mw[current.l]=(mw[current.l]||0)+1; st.missedWords=mw; }
+  saveStats(st);
+
+  if(ok){
+    score++; streak++; correct_count++;
+    if(streak>bestStreakSession) bestStreakSession=streak;
+    document.getElementById('scoreVal').textContent=score;
+    document.getElementById('streakVal').textContent=streak;
+    updatePct(); updateStreakBar();
+    input.classList.add('correct'); input.disabled=true;
+
+    // Flip card
+    document.getElementById('flashcard').classList.add('flipped');
+    isFlipped=true;
+
+    const msg=streak>=10?'🔥🔥🔥 ×'+streak+' incroyable !'
+      :streak>=5?'🔥🔥 ×'+streak+' en feu !'
+      :streak>=3?'🔥 ×'+streak+' série !'
+      :'✓ Correct !';
+    showFeedback(msg,'correct');
+    setActionsMode('default');
+
+    // Auto-graduate after 3 consecutive correct
+    const GRAD_THRESHOLD = 3;
+    if((srsResult.consec||0) >= GRAD_THRESHOLD && !learnedSet.has(current.l)){
+      const wordToLearn = current;
+      setTimeout(()=>{
+        autoGraduate(wordToLearn);
+        input.disabled=false;
+        nextWord();
+      }, 1500);
+    } else {
+      setTimeout(()=>{ input.disabled=false; nextWord(); }, 1500);
+    }
+  } else {
+    streak=0; document.getElementById('streakVal').textContent=0;
+    updateStreakBar();
+    input.classList.add('wrong','shake');
+    setTimeout(()=>input.classList.remove('shake'),330);
+    const correct_ans = mode==='en' ? current.a+' ('+current.l+')' : current.e;
+    showFeedback('✗  '+correct_ans,'wrong');
+    // Queue for review
+    if(!missedQueue.find(w=>w.l===current.l)) missedQueue.push(current);
+    updateMissedBadge();
+    setActionsMode('wrong');
+    setTimeout(()=>{ setActionsMode('default'); nextWord(); }, 1800);
+  }
+}
+
+function autoGraduate(word){
+  if(!word || learnedSet.has(word.l)) return;
+  learnedSet.add(word.l);
+  const st=getStats();
+  st.learnedWords=st.learnedWords||{};
+  st.learnedWords[word.l]=Date.now();
+  saveStats(st);
+  updateLearnedCount();
+  showGradOverlay(word);
+}
+
+function showGradOverlay(word){
+  // Create a full-screen flash overlay
+  const ov=document.createElement('div');
+  ov.style.cssText=`position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;background:rgba(13,17,23,.92);
+    animation:fadeDown .3s ease both`;
+  ov.innerHTML=`
+    <div style="font-size:52px;margin-bottom:8px">⭐</div>
+    <div style="font-family:'Cinzel',serif;font-size:20px;color:var(--gold);margin-bottom:6px">Maîtrisé !</div>
+    <div style="font-family:'Noto Sans Arabic',serif;font-size:26px;color:var(--gold);direction:rtl;margin-bottom:4px">${word.a}</div>
+    <div style="font-size:14px;color:var(--teal);margin-bottom:4px">${word.l}</div>
+    <div style="font-size:13px;color:var(--muted)">${word.e}</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:10px">3 bonnes réponses consécutives 🎉</div>`;
+  document.body.appendChild(ov);
+  setTimeout(()=>{ ov.style.opacity='0'; ov.style.transition='opacity .4s'; setTimeout(()=>ov.remove(),400); }, 1800);
+}
+
+function markLearned(){
+  if(!current) return;
+  learnedSet.add(current.l);
+  const st=getStats();
+  st.learnedWords=st.learnedWords||{};
+  st.learnedWords[current.l]=Date.now();
+  saveStats(st);
+  updateLearnedCount();
+  showFeedback('✓ Marqué comme maîtrisé !','correct');
+  setTimeout(()=>nextWord(), 800);
+}
+
+// ══════════════════════════════════════════════════════════
+// MULTIPLE CHOICE
+// ══════════════════════════════════════════════════════════
+function getMCPool(){
+  const base=mcActiveCat==='Tous'?V:V.filter(w=>w.c===mcActiveCat);
+  return base.filter(w=>!learnedSet.has(w.l));
+}
+
+function setMCMode(m){
+  mcMode=m;
+  ['Arabic','Latin','En'].forEach(x=>document.getElementById('mcMode'+x).classList.toggle('active',m===x.toLowerCase()));
+  nextMC();
+}
+
+function refreshMCCats(){
+  document.querySelectorAll('#mcCatRow .cat-pill').forEach(b=>{
+    b.classList.toggle('active',b.textContent.startsWith(mcActiveCat));
+  });
+}
+function nextMC(){
+  mcLocked=false;
+  const pool=getMCPool();
+  if(pool.length<4){
+    document.getElementById('mcOptions').innerHTML='<p style="color:var(--muted);font-size:13px;text-align:center;padding:20px">Pas assez de mots dans cette catégorie (min 4)</p>';
+    return;
+  }
+  mcCurrent=pool[Math.floor(Math.random()*pool.length)];
+
+  // Display question
+  const wordEl=document.getElementById('mcWord');
+  wordEl.className='card-word';
+  document.getElementById('mcCat').textContent=mcCurrent.c;
+  if(mcMode==='arabic'){wordEl.classList.add('arabic');wordEl.textContent=mcCurrent.a;}
+  else if(mcMode==='latin'){wordEl.textContent=mcCurrent.l;}
+  else{wordEl.textContent=mcCurrent.e;}
+
+  // Build 4 options (1 correct + 3 distractors)
+  const correct_ans=mcMode==='en'?mcCurrent.a:mcCurrent.e;
+  let distractors=pool.filter(w=>w!==mcCurrent);
+  shuffle(distractors); distractors=distractors.slice(0,3);
+  const opts=shuffle([correct_ans,...distractors.map(w=>mcMode==='en'?w.a:w.e)]);
+
+  const container=document.getElementById('mcOptions'); container.innerHTML='';
+  document.getElementById('mcFeedback').className='feedback';
+  opts.forEach(opt=>{
+    const b=document.createElement('button');
+    b.className='mc-opt'; b.textContent=opt;
+    if(mcMode==='en'){
+      b.style.fontFamily="'Noto Sans Arabic',serif";
+      b.style.fontSize='18px'; b.style.direction='rtl';
+    }
+    b.onclick=()=>handleMC(b,opt,correct_ans,opts,container);
+    container.appendChild(b);
+  });
+  autoSpeak(mcCurrent);
+}
+
+function handleMC(btn,chosen,correct,opts,container){
+  if(mcLocked) return; mcLocked=true;
+  mcTotal++; document.getElementById('mcTotal').textContent=mcTotal;
+  const ok=norm(chosen)===norm(correct);
+  if(ok){
+    mcScore++; document.getElementById('mcScore').textContent=mcScore;
+    btn.classList.add('correct');
+    showEl('mcFeedback','✓ Correct !','correct');
+  } else {
+    btn.classList.add('wrong');
+    // Highlight correct
+    container.querySelectorAll('.mc-opt').forEach(b=>{
+      if(norm(b.textContent)===norm(correct)) b.classList.add('reveal');
+    });
+    showEl('mcFeedback','✗ Incorrect','wrong');
+  }
+  const pct=Math.round((mcScore/mcTotal)*100);
+  document.getElementById('mcPct').textContent=mcTotal>0?pct+'%':'—';
+  container.querySelectorAll('.mc-opt').forEach(b=>b.disabled=true);
+}
+
+// ══════════════════════════════════════════════════════════
+// STATS PANEL
+// ══════════════════════════════════════════════════════════
+function renderStats(){
+  const st=getStats();
+  document.getElementById('stTotal').textContent=st.total||0;
+  document.getElementById('stLearned').textContent=learnedSet.size;
+  document.getElementById('stBestStreak').textContent=st.bestStreak||0;
+  document.getElementById('stSessions').textContent=Object.keys(st.sessions||{}).length;
+
+  // Calendar
+  const cal=document.getElementById('calGrid'); cal.innerHTML='';
+  const now=new Date(); const today=dateKey(now);
+  for(let i=29;i>=0;i--){
+    const d=new Date(now); d.setDate(d.getDate()-i);
+    const k=dateKey(d);
+    const div=document.createElement('div');
+    div.className='cal-day'+(k===today?' today':(st.sessions&&st.sessions[k]?' active':''));
+    div.title=k;
+    cal.appendChild(div);
+  }
+
+  // Category progress
+  const list=document.getElementById('catProgressList'); list.innerHTML='';
+  cats.filter(c=>c!=='Tous').forEach(c=>{
+    const total_c=V.filter(w=>w.c===c).length;
+    const learned_c=V.filter(w=>w.c===c&&learnedSet.has(w.l)).length;
+    const pct=total_c>0?Math.round((learned_c/total_c)*100):0;
+    const srs=getSRS();
+    const reviewed=V.filter(w=>w.c===c&&srs[w.l]&&srs[w.l].reps>0).length;
+    const pct2=total_c>0?Math.round((reviewed/total_c)*100):0;
+    list.innerHTML+=`<div class="cp-row">
+      <div class="cp-name" title="${c}">${c}</div>
+      <div class="cp-bar-wrap"><div class="cp-bar" style="width:${pct2}%"></div></div>
+      <div class="cp-pct">${pct2}%</div>
+    </div>`;
+  });
+
+  // Missed words top 10
+  const mw=st.missedWords||{};
+  const top=Object.entries(mw).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const ml=document.getElementById('missedWordsList'); ml.innerHTML='';
+  if(top.length===0){
+    ml.innerHTML='<p style="color:var(--muted);font-size:12px">Aucun mot raté enregistré.</p>';
+  } else {
+    top.forEach(([k,n])=>{
+      const w=V.find(x=>x.l===k);
+      if(!w) return;
+      ml.innerHTML+=`<div class="missed-item">
+        <span class="word">${w.l}</span>
+        <span style="color:var(--muted);font-size:11px">${w.e}</span>
+        <span class="count">×${n}</span>
+      </div>`;
+    });
+  }
+}
+
+function resetStats(){
+  if(!confirm('Réinitialiser toutes les statistiques ?')) return;
+  LS.set('stats',{total:0,correct:0,bestStreak:0,sessions:{},learnedWords:{},missedWords:{}});
+  LS.set('srs',{});
+  learnedSet=new Set();
+  updateLearnedCount();
+  renderStats();
+  alert('Stats réinitialisées.');
+}
+
+function recordSession(){
+  const st=getStats();
+  st.sessions=st.sessions||{};
+  st.sessions[dateKey(new Date())]=true;
+  saveStats(st);
+}
+
+function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+
+// ══════════════════════════════════════════════════════════
+// VOCAB BROWSER
+// ══════════════════════════════════════════════════════════
+let filterCat='Tous';
+function buildBrowserCats(){
+  const dynCats=['Tous',...new Set(V.map(w=>w.c))];
+  const el=document.getElementById('browserCats'); el.innerHTML='';
+  dynCats.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='bc'+(c==='Tous'?' active':'');
+    b.textContent=c;
+    b.onclick=()=>{ filterCat=c; document.querySelectorAll('.bc').forEach(x=>x.classList.toggle('active',x.textContent===c)); renderTable(); };
+    el.appendChild(b);
+  });
+}
+
+function renderTable(){
+  const q=(document.getElementById('searchInput').value||'').toLowerCase();
+  const tbody=document.getElementById('vocabTbody'); tbody.innerHTML='';
+  const filtered=V.filter(w=>{
+    const cok=filterCat==='Tous'||w.c===filterCat;
+    const qok=!q||(w.l.toLowerCase().includes(q)||w.e.toLowerCase().includes(q)||w.a.includes(q));
+    return cok&&qok;
+  });
+  document.getElementById('vocabMeta').textContent=filtered.length+' mots · '+learnedSet.size+' appris';
+  filtered.forEach(w=>{
+    const tr=document.createElement('tr');
+    const isL=learnedSet.has(w.l);
+    const srs=getSRS()[w.l];
+    const srsStr=srs?(srs.reps>2?'✓':srs.reps>0?'~':''):'';
+    tr.innerHTML=`<td class="td-lat">${w.l}</td><td class="td-ar">${w.a}</td><td>${w.e}</td>
+      <td><span class="badge">${w.c}</span></td>
+      <td><span class="learned-icon">${isL?'⭐':srsStr}</span></td>`;
+    tr.onclick=()=>speakWord(w.a||w.l);
+    tbody.appendChild(tr);
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+// FONT SIZE
+// ══════════════════════════════════════════════════════════
+function setFontSize(s){
+  fontSize=s;
+  document.querySelectorAll('.ft-btn').forEach((b,i)=>b.classList.toggle('active',i===(s==='normal'?0:1)));
+  const w=document.getElementById('cardWord');
+  if(s==='large'){
+    w.style.fontSize='clamp(28px,8vw,52px)';
+    document.documentElement.style.setProperty('--card-word-size','48px');
+  } else {
+    w.style.fontSize='';
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// SWIPE GESTURES
+// ══════════════════════════════════════════════════════════
+function setupSwipe(){
+  const wrap=document.getElementById('cardWrap');
+  let sx=0,sy=0;
+  wrap.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+  wrap.addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].clientX-sx;
+    const dy=Math.abs(e.changedTouches[0].clientY-sy);
+    if(Math.abs(dx)>60&&dy<40){
+      if(dx<0) skipWord();       // swipe left = skip
+      else {                      // swipe right = mark correct (self-assess)
+        if(!isFlipped){
+          showFeedback('👁 Retournée — auto-évaluation','correct');
+          document.getElementById('flashcard').classList.add('flipped');
+          isFlipped=true;
+        }
+      }
+    }
+  },{passive:true});
+}
+
+// ══════════════════════════════════════════════════════════
+// SPEECH
+// ══════════════════════════════════════════════════════════
+let autoPlay = LS.get('autoplay') !== false; // default on
+
+function speakWord(text){
+  if(!text) return;
+  speechSynthesis.cancel();
+  const utter=new SpeechSynthesisUtterance(text);
+  utter.lang='ar-MA'; utter.rate=0.85;
+  // Try to find an Arabic voice
+  const voices=speechSynthesis.getVoices();
+  const arVoice=voices.find(v=>v.lang.startsWith('ar'));
+  if(arVoice) utter.voice=arVoice;
+  speechSynthesis.speak(utter);
+}
+
+function speakCurrent(){
+  if(!current) return;
+  // Always read Arabic script for best pronunciation
+  speakWord(current.a || current.l);
+}
+
+function speakMC(){
+  if(!mcCurrent) return;
+  speakWord(mcCurrent.a || mcCurrent.l);
+}
+
+function autoSpeak(word){
+  if(autoPlay && word) speakWord(word.a || word.l);
+}
+
+function toggleAutoPlay(){
+  autoPlay=!autoPlay;
+  LS.set('autoplay', autoPlay);
+  const btn=document.getElementById('autoPlayBtn');
+  if(btn){ btn.textContent=autoPlay?'🔊 Auto: ON':'🔇 Auto: OFF'; btn.style.opacity=autoPlay?'1':'0.5'; }
+}
+
+// ══════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════
+function norm(s){return s.toLowerCase().replace(/[''`]/g,"'").replace(/\s+/g,' ').trim();}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function resetInput(){
+  const i=document.getElementById('answerInput');
+  i.value=''; i.disabled=false; i.classList.remove('correct','wrong','shake');
+  clearFeedback(); setActionsMode('default');
+}
+function showFeedback(msg,type){
+  const el=document.getElementById('feedback');
+  el.textContent=msg; el.className='feedback show '+type;
+}
+function showEl(id,msg,type){
+  const el=document.getElementById(id);
+  el.textContent=msg; el.className='feedback show '+type;
+}
+function clearFeedback(){document.getElementById('feedback').className='feedback';}
+function updatePct(){
+  const pct=total>0?Math.round((correct_count/total)*100):0;
+  document.getElementById('pctVal').textContent=pct+'%';
+  document.getElementById('progressFill').style.width=Math.min((score/20)*100,100)+'%';
+}
+
+// ══════════════════════════════════════════════════════════
+// CUSTOM WORDS
+// ══════════════════════════════════════════════════════════
+function getCustomWords(){ return LS.get('custom')||[]; }
+function saveCustomWords(w){ LS.set('custom',w); }
+
+function loadCustomWords(){
+  const cw=getCustomWords();
+  cw.forEach(w=>{
+    if(!V.find(x=>x.l===w.l)) V.push(w);
+  });
+}
+
+function addSingleWord(){
+  const l=document.getElementById('addLatin').value.trim();
+  const a=document.getElementById('addArabic').value.trim();
+  const e=document.getElementById('addEnglish').value.trim();
+  const c=document.getElementById('addCat').value.trim()||'Personnalisé';
+  if(!l||!e){ showEl('addFeedback','⚠ Arabizi et Anglais sont obligatoires','wrong'); return; }
+  const w={l,a:a||'',e,c};
+  // Add to V if not already there
+  if(V.find(x=>x.l===l)){ showEl('addFeedback','⚠ Ce mot existe déjà','wrong'); return; }
+  V.push(w);
+  const cw=getCustomWords(); cw.push(w); saveCustomWords(cw);
+  // Clear inputs
+  ['addLatin','addArabic','addEnglish'].forEach(id=>document.getElementById(id).value='');
+  showEl('addFeedback','✓ "'+l+'" ajouté avec succès !','correct');
+  renderCustomWords();
+  rebuildCatRows();
+}
+
+function bulkImport(){
+  const lines=document.getElementById('bulkInput').value.split('\n').filter(l=>l.trim());
+  let added=0, skipped=0;
+  const cw=getCustomWords();
+  lines.forEach(line=>{
+    const parts=line.split('|').map(s=>s.trim());
+    if(parts.length<3) { skipped++; return; }
+    const [l,a,e,c]=parts;
+    const cat=c||'Personnalisé';
+    if(!l||!e){ skipped++; return; }
+    if(V.find(x=>x.l===l)){ skipped++; return; }
+    const w={l,a:a||'',e,c:cat};
+    V.push(w); cw.push(w); added++;
+  });
+  saveCustomWords(cw);
+  document.getElementById('bulkInput').value='';
+  const msg=added+' ajouté(s)'+(skipped?' · '+skipped+' ignoré(s)':'');
+  showEl('bulkFeedback', added>0?'✓ '+msg:'⚠ '+msg, added>0?'correct':'wrong');
+  renderCustomWords();
+  rebuildCatRows();
+}
+
+function clearCustomWords(){
+  if(!confirm('Supprimer tous vos mots personnalisés ?')) return;
+  const cw=getCustomWords();
+  cw.forEach(w=>{ const i=V.findIndex(x=>x.l===w.l); if(i>-1) V.splice(i,1); });
+  saveCustomWords([]);
+  renderCustomWords();
+  rebuildCatRows();
+}
+
+function deleteCustomWord(l){
+  const i=V.findIndex(x=>x.l===l); if(i>-1) V.splice(i,1);
+  const cw=getCustomWords().filter(x=>x.l!==l); saveCustomWords(cw);
+  renderCustomWords(); rebuildCatRows();
+}
+
+function renderCustomWords(){
+  const cw=getCustomWords();
+  document.getElementById('customCount').textContent=cw.length;
+  const el=document.getElementById('customWordsList'); el.innerHTML='';
+  if(cw.length===0){
+    el.innerHTML='<p style="color:var(--muted);font-size:12px;text-align:center;padding:12px">Aucun mot personnalisé.</p>';
+    return;
+  }
+  cw.forEach(w=>{
+    const div=document.createElement('div');
+    div.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)';
+    div.innerHTML=`<span style="color:var(--teal);font-weight:600;font-size:12px">${w.l}</span>
+      <span style="color:var(--muted);font-size:11px">${w.e}</span>
+      <span style="font-size:9px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:1px 6px">${w.c}</span>
+      <button onclick="deleteCustomWord('${w.l.replace(/'/g,"\\'")}'"
+        style="background:none;border:none;color:var(--red);cursor:pointer;font-size:14px;padding:2px 6px">✕</button>`;
+    el.appendChild(div);
+  });
+  // Populate cat datalist
+  const dl=document.getElementById('catSuggestions'); dl.innerHTML='';
+  [...new Set(V.map(x=>x.c))].forEach(c=>{
+    const opt=document.createElement('option'); opt.value=c; dl.appendChild(opt);
+  });
+}
+
+function rebuildCatRows(){
+  const newCats=['Tous',...new Set(V.map(w=>w.c))];
+  buildCatRow('catRow', newCats, activeCat, c=>setCat(c));
+  buildCatRow('mcCatRow', newCats, mcActiveCat, c=>{mcActiveCat=c; nextMC();});
+  buildBrowserCats();
+}
+
+// ══════════════════════════════════════════════════════════
+// PHRASES — sentence bank
+// {fr, darija, arabic, sit (situation)}
+// ══════════════════════════════════════════════════════════
+const PHRASES=[
+// ── APPROCHE ──────────────────────────────────────────────
+{fr:"Bonjour, comment allez-vous ?",darija:"Salam, labas 3lik ?",arabic:"سلام، لاباس عليك؟",sit:"Approche"},
+{fr:"Excusez-moi de vous déranger.",darija:"Smeh lia 3la l-mzahma.",arabic:"سمح لي على المزحمة.",sit:"Approche"},
+{fr:"Avez-vous un moment ?",darija:"3endek shwiya d-lwaqt ?",arabic:"عندك شوية د الوقت؟",sit:"Approche"},
+{fr:"Je suis venu vous voir aujourd'hui.",darija:"Jit nshoufek l-youm.",arabic:"جيت نشوفك اليوم.",sit:"Approche"},
+{fr:"Je passerai dans votre quartier.",darija:"Ghadi nmshi f-7oumtek.",arabic:"غادي نمشي فحومتك.",sit:"Approche"},
+{fr:"Je suis votre voisin.",darija:"Ana jarrek.",arabic:"أنا جارك.",sit:"Approche"},
+{fr:"Permettez-moi de me présenter.",darija:"Smeh lia n3erref b-rassi.",arabic:"سمح لي نعرف براسي.",sit:"Approche"},
+{fr:"Je m'appelle Jerzay.",darija:"Smiti Jerzay.",arabic:"سميتي جيرزاي.",sit:"Approche"},
+{fr:"Je viens souvent dans ce quartier.",darija:"Kanjee bezzaf f-had l-7ouma.",arabic:"كنجي بزاف فهاد الحومة.",sit:"Approche"},
+{fr:"Je visite les gens du quartier.",darija:"Kanzur n-nas dyal l-7ouma.",arabic:"كنزور الناس ديال الحومة.",sit:"Approche"},
+
+// ── PRÉSENTATION ──────────────────────────────────────────
+{fr:"Je suis Témoin de Jéhovah.",darija:"Ana shahid dyal Yehova.",arabic:"أنا شاهد ديال يهوه.",sit:"Présentation"},
+{fr:"Nous partageons des messages bibliques.",darija:"Kansharku rasayel dyal l-Kitab l-Muqaddas.",arabic:"كنشاركو رسايل ديال الكتاب المقدس.",sit:"Présentation"},
+{fr:"J'aimerais vous partager quelque chose.",darija:"Bghi nshark m3ak shi haja.",arabic:"بغي نشارك معاك شي حاجة.",sit:"Présentation"},
+{fr:"C'est un message d'espoir.",darija:"Hiya risala d-l-amal.",arabic:"هي رسالة دالأمل.",sit:"Présentation"},
+{fr:"Nous visitons les gens pour parler de la Bible.",darija:"Kanzuru n-nas bash n7dru 3la l-Kitab l-Muqaddas.",arabic:"كنزورو الناس باش نهضرو على الكتاب المقدس.",sit:"Présentation"},
+{fr:"Nous sommes bénévoles.",darija:"H'na mutawwi3in.",arabic:"حنا متطوعين.",sit:"Présentation"},
+{fr:"Notre message est gratuit.",darija:"Risaltna bla thaman.",arabic:"رسالتنا بلا ثمن.",sit:"Présentation"},
+{fr:"Nous aidons les gens à trouver la paix.",darija:"Kan3awnu n-nas bash ylqaw s-salama.",arabic:"كنعاونو الناس باش يلقاو السلامة.",sit:"Présentation"},
+
+// ── BIBLE ─────────────────────────────────────────────────
+{fr:"Est-ce que vous avez déjà lu la Bible ?",darija:"Wash qrit l-Kitab l-Muqaddas men qbel ?",arabic:"واش قريتي الكتاب المقدس من قبل؟",sit:"Bible"},
+{fr:"La Bible contient de bons conseils pour la vie.",darija:"L-Kitab l-Muqaddas fih nasayeh mezyanin l-l-7ayat.",arabic:"الكتاب المقدس فيه نصايح مزيانين للحياة.",sit:"Bible"},
+{fr:"Qu'est-ce que vous pensez de Dieu ?",darija:"Shnu katfekker f-Allah ?",arabic:"شنو كتفكر فالله؟",sit:"Bible"},
+{fr:"La Bible dit que Dieu a un nom.",darija:"L-Kitab l-Muqaddas kigoul Allah 3endu isem.",arabic:"الكتاب المقدس كيقول الله عندو اسم.",sit:"Bible"},
+{fr:"Le nom de Dieu est Jéhovah.",darija:"Isem Allah huwa Yehova.",arabic:"اسم الله هو يهوه.",sit:"Bible"},
+{fr:"La Bible donne de l'espoir pour l'avenir.",darija:"L-Kitab l-Muqaddas katita amal l-l-mostaqbal.",arabic:"الكتاب المقدس كيتا أمل للمستقبل.",sit:"Bible"},
+{fr:"Vous pouvez lire la Bible gratuitement en ligne.",darija:"Yimken lik tqra l-Kitab l-Muqaddas bla flous f-l-internet.",arabic:"يمكن ليك تقرا الكتاب المقدس بلا فلوس فالإنترنت.",sit:"Bible"},
+{fr:"Est-ce que vous croyez en Dieu ?",darija:"Wash katamn b-Allah ?",arabic:"واش كتامن بالله؟",sit:"Bible"},
+{fr:"Ce verset parle de la résurrection.",darija:"Had l-aya katkellem 3la l-ba3th.",arabic:"هاد الآية كتكلم على البعث.",sit:"Bible"},
+{fr:"Dieu va éliminer la souffrance.",darija:"Allah ghadi yzid l-3adab.",arabic:"الله غادي يزيد العذاب.",sit:"Bible"},
+{fr:"Est-ce que vous pouvez lire l'arabe ?",darija:"Wash qader tqra l-3arbiya ?",arabic:"واش قادر تقرا العربية؟",sit:"Bible"},
+
+// ── PUBLICATION ───────────────────────────────────────────
+{fr:"Est-ce que je peux vous laisser cette brochure ?",darija:"Wash yimken liya nkhallik had l-kurras ?",arabic:"واش يمكن ليا نخليلك هاد الكراس؟",sit:"Publication"},
+{fr:"C'est gratuit, vous pouvez le garder.",darija:"Huwa bla thaman, yimken lik t7afed 3lih.",arabic:"هو بلا ثمن، يمكن ليك تحافظ عليه.",sit:"Publication"},
+{fr:"Ce livre répond à des questions importantes.",darija:"Had l-ktab kajaweb 3la as'ila muhimma.",arabic:"هاد الكتاب كاجاوب على أسئلة مهمة.",sit:"Publication"},
+{fr:"Est-ce que je peux vous laisser ce magazine ?",darija:"Wash yimken liya nkhallik had l-majalla ?",arabic:"واش يمكن ليا نخليلك هاد المجلة؟",sit:"Publication"},
+{fr:"Il y a un site web où vous pouvez tout lire.",darija:"Kayn site web fin yimken lik tqra kulshi.",arabic:"كاين سيت ويب فين يمكن ليك تقرا كلشي.",sit:"Publication"},
+{fr:"Ce livre s'appelle 'La Bible — sa source et sa vérité'.",darija:"Had l-ktab smitu 'l-Injil - asluhu wa 7aqiqatuh'.",arabic:"هاد الكتاب سميتو 'الإنجيل - أصله وحقيقته'.",sit:"Publication"},
+{fr:"Vous pouvez écouter la Bible en arabe.",darija:"Yimken lik tsm3 l-Kitab l-Muqaddas b-l-3arbiya.",arabic:"يمكن ليك تسمع الكتاب المقدس بالعربية.",sit:"Publication"},
+
+// ── RÉACTION ──────────────────────────────────────────────
+{fr:"Je comprends, merci pour votre temps.",darija:"Fhemt, shukran 3la waqtek.",arabic:"فهمت، شكراً على وقتك.",sit:"Réaction"},
+{fr:"Pas de problème, bonne journée.",darija:"Mashi mushkil, n7ar mezyan.",arabic:"ماشي مشكيل، نهار مزيان.",sit:"Réaction"},
+{fr:"Je reviendrai une autre fois.",darija:"Ghadi nerja3 merra khra.",arabic:"غادي نرجع مرة خرى.",sit:"Réaction"},
+{fr:"Je suis content d'avoir parlé avec vous.",darija:"Farhan hit hdert m3ak.",arabic:"فرحان حيت هضرت معاك.",sit:"Réaction"},
+{fr:"Dieu vous bénisse.",darija:"Allah ybark fik.",arabic:"الله يبارك فيك.",sit:"Réaction"},
+{fr:"Merci beaucoup pour votre attention.",darija:"Shukran bezzaf 3la ntibahek.",arabic:"شكراً بزاف على انتباهك.",sit:"Réaction"},
+{fr:"Je comprends que vous êtes occupé.",darija:"Kani fhem ila nta mshghoul.",arabic:"كاني فهم إلا نتا مشغول.",sit:"Réaction"},
+{fr:"C'est très gentil de votre part.",darija:"Had shi mezyan bezzaf mennek.",arabic:"هاد الشي مزيان بزاف منك.",sit:"Réaction"},
+{fr:"Je respecte votre opinion.",darija:"Kani7tarm rayak.",arabic:"كانحترم رأيك.",sit:"Réaction"},
+{fr:"Peut-être une autre fois alors.",darija:"Yemken merra khra 3la 7ssab.",arabic:"يمكن مرة خرى على حساب.",sit:"Réaction"},
+
+// ── CONGÉ ─────────────────────────────────────────────────
+{fr:"Bonne journée à vous.",darija:"N7ar mezyan 3lik.",arabic:"نهار مزيان عليك.",sit:"Congé"},
+{fr:"Au revoir et que Dieu vous garde.",darija:"Beslama w Allah y7fedek.",arabic:"بسلامة والله يحفظك.",sit:"Congé"},
+{fr:"Prenez soin de vous.",darija:"Dir rasek.",arabic:"دير راسك.",sit:"Congé"},
+{fr:"Que Dieu vous bénisse.",darija:"Allah ybark fik.",arabic:"الله يبارك فيك.",sit:"Congé"},
+{fr:"Je reviendrai vous voir.",darija:"Ghadi nerja3 nzurek.",arabic:"غادي نرجع نزورك.",sit:"Congé"},
+{fr:"Passez une belle journée.",darija:"Dir n7ar zwin.",arabic:"دير نهار زوين.",sit:"Congé"},
+{fr:"Merci encore et à bientôt.",darija:"Shukran merra khra w a bientôt.",arabic:"شكراً مرة خرى وإلى اللقاء.",sit:"Congé"},
+{fr:"N'oubliez pas ce que nous avons partagé.",darija:"Ma tnsa-sh shnu sharknah.",arabic:"ما تنسى-ش شنو شاركناه.",sit:"Congé"},
+
+// ── GRAMMAIRE (fill-blank drills) — lacune mode ────────────
+{fr:"Je veux de l'eau.",darija:"Ana ___ ma.",arabic:"أنا ___ ماء.",sit:"Grammaire",blank:"bghi",full:"Ana bghi ma."},
+{fr:"Il est allé au marché.",darija:"Huwa ___ l-souq.",arabic:"هوا ___ السوق.",sit:"Grammaire",blank:"msha",full:"Huwa msha l-souq."},
+{fr:"Est-ce que tu comprends ?",darija:"Wash ___?",arabic:"واش ___؟",sit:"Grammaire",blank:"fhemti",full:"Wash fhemti?"},
+{fr:"Je ne sais pas.",darija:"Ma ___ sh.",arabic:"ما ___ ش.",sit:"Grammaire",blank:"3ref",full:"Ma 3ref-sh."},
+{fr:"Elle veut du pain.",darija:"Hiya ___ khubz.",arabic:"هي ___ خبز.",sit:"Grammaire",blank:"bghat",full:"Hiya bghat khubz."},
+{fr:"Nous sommes ici.",darija:"H'na ___.",arabic:"حنا ___.",sit:"Grammaire",blank:"hna",full:"H'na hna."},
+{fr:"Il y a beaucoup de gens.",darija:"Kayn ___ d-n-nas.",arabic:"كاين ___ دالناس.",sit:"Grammaire",blank:"bezzaf",full:"Kayn bezzaf d-n-nas."},
+{fr:"Je viens demain.",darija:"Ana ghadi ___ gheda.",arabic:"أنا غادي ___ غدا.",sit:"Grammaire",blank:"nji",full:"Ana ghadi nji gheda."},
+{fr:"Tu parles bien le darija.",darija:"Nta ___ mezyan b-darija.",arabic:"نتا ___ مزيان بالدارجة.",sit:"Grammaire",blank:"kathder",full:"Nta kathder mezyan b-darija."},
+{fr:"Où est la mosquée ?",darija:"___ kayn l-jame3 ?",arabic:"___ كاين الجامع؟",sit:"Grammaire",blank:"fayn",full:"Fayn kayn l-jame3?"},
+{fr:"Comment tu t'appelles ?",darija:"___ smitk ?",arabic:"___ سميتك؟",sit:"Grammaire",blank:"shnu",full:"Shnu smitk?"},
+{fr:"Je voudrais apprendre le darija.",darija:"Bghi ___ d-darija.",arabic:"بغي ___ الدارجة.",sit:"Grammaire",blank:"nt3ellem",full:"Bghi nt3ellem d-darija."},
+{fr:"C'est facile.",darija:"Had shi ___.",arabic:"هاد الشي ___.",sit:"Grammaire",blank:"sahl",full:"Had shi sahl."},
+{fr:"Il fait chaud aujourd'hui.",darija:"L-youm ___.",arabic:"اليوم ___.",sit:"Grammaire",blank:"skhun",full:"L-youm skhun."},
+{fr:"J'ai oublié.",darija:"Ana ___.",arabic:"أنا ___.",sit:"Grammaire",blank:"nsit",full:"Ana nsit."},
+];
+
+// ══════════════════════════════════════════════════════════
+// PHRASES STATE
+// ══════════════════════════════════════════════════════════
+let phraseMode='terrain';
+let phActiveSit='Toutes';
+let phCurrent=null;
+let phScore=0,phTotal=0;
+
+const PH_SITS=['Toutes','Approche','Présentation','Bible','Publication','Réaction','Congé','Grammaire'];
+
+function initPhrases(){
+  buildSitRow();
+}
+
+function buildSitRow(){
+  const el=document.getElementById('phSitRow'); el.innerHTML='';
+  PH_SITS.forEach(s=>{
+    const b=document.createElement('button');
+    b.className='cat-pill'+(s===phActiveSit?' active':'');
+    b.textContent=s;
+    b.onclick=()=>{
+      phActiveSit=s;
+      document.querySelectorAll('#phSitRow .cat-pill').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      nextPhrase();
+    };
+    el.appendChild(b);
+  });
+}
+
+function setPhraseMode(m){
+  phraseMode=m;
+  ['terrain','lacune','complet'].forEach(x=>{
+    document.getElementById('phTab-'+x).classList.toggle('active',x===m);
+  });
+  // lacune mode hides type area, shows blank area
+  document.getElementById('phTypeArea').style.display=m==='lacune'?'none':'block';
+  document.getElementById('phBlankArea').style.display=m==='lacune'?'block':'none';
+  // hide sit row for lacune & complet
+  document.getElementById('phSitRow').style.display=m==='terrain'?'flex':'none';
+  nextPhrase();
+}
+
+function getPhPool(){
+  let pool;
+  if(phraseMode==='lacune'){
+    pool=PHRASES.filter(p=>p.blank);
+  } else if(phraseMode==='complet'){
+    pool=PHRASES.filter(p=>!p.blank);
+  } else {
+    pool=PHRASES.filter(p=>!p.blank);
+    if(phActiveSit!=='Toutes') pool=pool.filter(p=>p.sit===phActiveSit);
+  }
+  return pool.length>0?pool:PHRASES.filter(p=>!p.blank);
+}
+
+function nextPhrase(){
+  const pool=getPhPool();
+  phCurrent=pool[Math.floor(Math.random()*pool.length)];
+  document.getElementById('phReveal').style.display='none';
+  document.getElementById('phFeedback').className='feedback';
+
+  document.getElementById('phSitLabel').textContent=phCurrent.sit;
+
+  if(phraseMode==='terrain'){
+    // Show French, answer in Darija
+    document.getElementById('phPrompt').textContent=phCurrent.fr;
+    document.getElementById('phPrompt2').textContent='';
+    document.getElementById('phInput').value='';
+    document.getElementById('phInput').classList.remove('correct','wrong');
+    document.getElementById('phInput').placeholder='Traduction en Darija…';
+    document.getElementById('phInput').disabled=false;
+  } else if(phraseMode==='lacune'){
+    // Show sentence with blank
+    document.getElementById('phPrompt').textContent=phCurrent.fr;
+    const displayed=phCurrent.darija.replace(phCurrent.blank,'______');
+    document.getElementById('phBlankSentence').innerHTML=
+      '<span style="color:var(--text)">'+displayed+'</span>';
+    document.getElementById('phBlankInput').value='';
+    document.getElementById('phBlankInput').classList.remove('correct','wrong');
+    document.getElementById('phBlankInput').disabled=false;
+  } else {
+    // complet: show Darija, answer French
+    document.getElementById('phPrompt').textContent=phCurrent.darija;
+    document.getElementById('phPrompt2').textContent=phCurrent.arabic;
+    document.getElementById('phInput').value='';
+    document.getElementById('phInput').classList.remove('correct','wrong');
+    document.getElementById('phInput').placeholder='Traduction en français…';
+    document.getElementById('phInput').disabled=false;
+  }
+}
+
+function checkPhrase(){
+  if(!phCurrent) return;
+  const input=document.getElementById('phInput');
+  const val=input.value.trim();
+  if(!val) return;
+  phTotal++; document.getElementById('phTotal').textContent=phTotal;
+
+  let ok=false;
+  if(phraseMode==='terrain'){
+    ok=normPh(val)===normPh(phCurrent.darija);
+  } else {
+    // complet: accept partial match (at least 4 words matching)
+    ok=normPh(val)===normPh(phCurrent.fr)||loosePhraseMatch(val,phCurrent.fr);
+  }
+
+  if(ok){
+    phScore++; document.getElementById('phScore').textContent=phScore;
+    input.classList.add('correct'); input.disabled=true;
+    showEl('phFeedback','✓ Correct !','correct');
+    revealPhrase();
+    setTimeout(()=>nextPhrase(),2000);
+  } else {
+    input.classList.add('wrong');
+    showEl('phFeedback','✗ '+( phraseMode==='terrain'?phCurrent.darija:phCurrent.fr ),'wrong');
+    input.disabled=true;
+    revealPhrase();
+    setTimeout(()=>nextPhrase(),2500);
+  }
+  updatePhPct();
+}
+
+function checkBlank(){
+  if(!phCurrent||!phCurrent.blank) return;
+  const input=document.getElementById('phBlankInput');
+  const val=input.value.trim();
+  if(!val) return;
+  phTotal++; document.getElementById('phTotal').textContent=phTotal;
+
+  const ok=normPh(val)===normPh(phCurrent.blank);
+  if(ok){
+    phScore++; document.getElementById('phScore').textContent=phScore;
+    input.classList.add('correct'); input.disabled=true;
+    showEl('phFeedback','✓ Correct — '+phCurrent.full,'correct');
+    setTimeout(()=>nextPhrase(),2000);
+  } else {
+    input.classList.add('wrong');
+    showEl('phFeedback','✗ Réponse : '+phCurrent.blank+' → '+phCurrent.full,'wrong');
+    input.disabled=true;
+    setTimeout(()=>nextPhrase(),2500);
+  }
+  updatePhPct();
+}
+
+function revealPhrase(){
+  const el=document.getElementById('phReveal');
+  document.getElementById('phRevealDarija').textContent=phCurrent.darija;
+  document.getElementById('phRevealArabic').textContent=phCurrent.arabic||'';
+  document.getElementById('phRevealFr').textContent=phCurrent.fr;
+  el.style.display='block';
+}
+
+function updatePhPct(){
+  const p=phTotal>0?Math.round((phScore/phTotal)*100):0;
+  document.getElementById('phPct').textContent=phTotal>0?p+'%':'—';
+}
+
+function normPh(s){
+  return s.toLowerCase().trim()
+    .replace(/[?!.,؟،]/g,'')
+    .replace(/\s+/g,' ');
+}
+
+function loosePhraseMatch(a,b){
+  const wa=normPh(a).split(' ');
+  const wb=normPh(b).split(' ');
+  const matches=wa.filter(w=>wb.includes(w));
+  return matches.length>=Math.min(3,wb.length-1);
+}
+
+function speakPhrase(){
+  if(!phCurrent) return;
+  const text=phCurrent.arabic||phCurrent.darija;
+  const utter=new SpeechSynthesisUtterance(text);
+  utter.lang='ar-MA'; utter.rate=0.8;
+  speechSynthesis.cancel(); speechSynthesis.speak(utter);
+}
+
+// ══════════════════════════════════════════════════════════
+// 150 FILL-IN-THE-BLANK SENTENCES
+// {ar, lat, fr, blank_ar, blank_lat, cat}
+// blank_ar = the Arabic word to hide; blank_lat = its Arabizi
+// ══════════════════════════════════════════════════════════
+const FIB=[
+// ── SALUTATIONS ───────────────────────────────────────────
+{ar:"___ عليكم، كيداير؟",lat:"___ 3alaykom, kidayer?",fr:"Bonjour, comment tu vas ?",blank_ar:"سلام",blank_lat:"Salam",cat:"Salutations"},
+{ar:"لاباس؟ ___ الحمد لله.",lat:"Labas? ___ hamdullah.",fr:"Ça va ? Bien, Dieu merci.",blank_ar:"لاباس",blank_lat:"Labas",cat:"Salutations"},
+{ar:"___ بزاف على وقتك.",lat:"___ bezzaf 3la waqtek.",fr:"Merci beaucoup pour ton temps.",blank_ar:"شكرا",blank_lat:"Shukran",cat:"Salutations"},
+{ar:"___، وقفت شوية من فضلك.",lat:"___, wqeft shwiya.",fr:"Attends un moment s'il te plaît.",blank_ar:"عفاك",blank_lat:"Afak",cat:"Salutations"},
+{ar:"___ والله يحفظك.",lat:"___ w Allah y7fedek.",fr:"Au revoir et que Dieu te garde.",blank_ar:"بسلامة",blank_lat:"Beslama",cat:"Salutations"},
+{ar:"___ غادي نجي غدا.",lat:"___, ghadi nji gheda.",fr:"Si Dieu le veut, je viendrai demain.",blank_ar:"إن شاء الله",blank_lat:"Inshallah",cat:"Salutations"},
+{ar:"كيف حالك؟ ___، لاباس.",lat:"Kif 7alek? ___, labas.",fr:"Comment tu vas ? Dieu merci, bien.",blank_ar:"الحمد لله",blank_lat:"Hamdullah",cat:"Salutations"},
+{ar:"___، غادي نجي معاك.",lat:"___, ghadi nji m3ak.",fr:"D'accord, je viens avec toi.",blank_ar:"واخا",blank_lat:"Wakha",cat:"Salutations"},
+{ar:"___، خصنا نمشيو دابا.",lat:"___, khasna nmshiw daba.",fr:"Allez, il faut qu'on parte maintenant.",blank_ar:"يلا",blank_lat:"Yallah",cat:"Salutations"},
+{ar:"___ سميتي مريم.",lat:"___ smiti Maryam.",fr:"Mon nom est Maryam.",blank_ar:"سميتي",blank_lat:"Smiti",cat:"Salutations"},
+// ── PRONOMS ────────────────────────────────────────────────
+{ar:"___ من باريس، وأنت؟",lat:"___ men Paris, w nta?",fr:"Je viens de Paris, et toi ?",blank_ar:"أنا",blank_lat:"Ana",cat:"Pronoms"},
+{ar:"___ واش كتفهم الدارجة؟",lat:"___, wash katfhem d-darija?",fr:"Toi, est-ce que tu comprends le darija ?",blank_ar:"نتا",blank_lat:"Nta",cat:"Pronoms"},
+{ar:"___ مشى للسوق يشتري الخبز.",lat:"___ msha l-souq yshri l-khubz.",fr:"Il est allé au marché acheter du pain.",blank_ar:"هوا",blank_lat:"Huwa",cat:"Pronoms"},
+{ar:"___ كتقرا الكتاب المقدس كل يوم.",lat:"___ katqra l-Kitab l-Muqaddas kull youm.",fr:"Elle lit la Bible chaque jour.",blank_ar:"هي",blank_lat:"Hiya",cat:"Pronoms"},
+{ar:"___ هنا باش نحضرو معاكم.",lat:"___ hna bash n7dru m3akom.",fr:"Nous sommes là pour parler avec vous.",blank_ar:"حنا",blank_lat:"Hna",cat:"Pronoms"},
+{ar:"___ سميتك؟",lat:"___ smitk?",fr:"Comment tu t'appelles ?",blank_ar:"شنو",blank_lat:"Shnu",cat:"Pronoms"},
+{ar:"___ كاين الجامع من هنا؟",lat:"___ kayn l-jame3 men hna?",fr:"Où se trouve la mosquée d'ici ?",blank_ar:"فاين",blank_lat:"Fayn",cat:"Pronoms"},
+{ar:"___ غادي ترجع لبلادك؟",lat:"___ ghadi terja3 l-bladek?",fr:"Quand est-ce que tu rentres dans ton pays ?",blank_ar:"إمتى",blank_lat:"Imta",cat:"Pronoms"},
+{ar:"___ ما جيتيش البارح للاجتماع؟",lat:"___ ma jitiish l-bareh l-l-ijtima3?",fr:"Pourquoi tu n'es pas venu hier à la réunion ?",blank_ar:"علاش",blank_lat:"3lash",cat:"Pronoms"},
+{ar:"___ دارت هاد الحاجة بالضبط؟",lat:"___ daret had l-haja bdabt?",fr:"Comment exactement est-ce que ça s'est passé ?",blank_ar:"كيفاش",blank_lat:"Kifash",cat:"Pronoms"},
+// ── NOMBRES & TEMPS ───────────────────────────────────────
+{ar:"اليوم عندي خدمة في ___ من الصباح.",lat:"L-youm 3endi khidma f-___ men s-sba7.",fr:"Aujourd'hui j'ai du service le matin.",blank_ar:"الحومة",blank_lat:"l-7ouma",cat:"Nombres"},
+{ar:"___ غادي نزور الجيران.",lat:"___ ghadi nzur l-jiran.",fr:"Demain je vais rendre visite aux voisins.",blank_ar:"غدا",blank_lat:"Gheda",cat:"Nombres"},
+{ar:"___ كنت في الاجتماع.",lat:"___ kont f-l-ijtima3.",fr:"Hier j'étais à la réunion.",blank_ar:"البارح",blank_lat:"L-bareh",cat:"Nombres"},
+{ar:"الاجتماع غادي يكون فالـ ___ السابعة.",lat:"L-ijtima3 ghadi ikon f-s-___ s-sab3a.",fr:"La réunion sera à 7 heures.",blank_ar:"ساعة",blank_lat:"sa3a",cat:"Nombres"},
+{ar:"هاد الـ ___ عندي خمسين ساعة خدمة.",lat:"Had s-___ 3endi khamsin sa3a khidma.",fr:"Cette semaine j'ai cinquante heures de service.",blank_ar:"سيمانة",blank_lat:"simana",cat:"Nombres"},
+{ar:"كنقرا الكتاب المقدس ___ فالصباح.",lat:"Kanqra l-Kitab l-Muqaddas ___ f-s-sba7.",fr:"Je lis la Bible toujours le matin.",blank_ar:"دايما",blank_lat:"dima",cat:"Nombres"},
+{ar:"___ خاصني نمشي، سمح لي.",lat:"___, khasni nmshi, smeh lia.",fr:"Maintenant il faut que je parte, excuse-moi.",blank_ar:"دابا",blank_lat:"Daba",cat:"Nombres"},
+{ar:"الاجتماع كيكون يوم ___.",lat:"L-ijtima3 kikon nhar ___.",fr:"La réunion a lieu le lundi.",blank_ar:"التنين",blank_lat:"t-tneyn",cat:"Nombres"},
+{ar:"كنكمل الدراسة ___ بعد الكرازة.",lat:"Kankmel d-dirasa ___ b3d l-kiraza.",fr:"Je continue l'étude après le service.",blank_ar:"بعدين",blank_lat:"be3din",cat:"Nombres"},
+{ar:"خرجت ___ باش نلقى ناس قبل الدوام.",lat:"Khrjt ___ bash nlqa nas qbel d-dawam.",fr:"Je suis sorti tôt pour trouver des gens avant le travail.",blank_ar:"بكري",blank_lat:"bekri",cat:"Nombres"},
+// ── VERBES A1 ──────────────────────────────────────────────
+{ar:"___ نتعلم الدارجة من عام.",lat:"___ nt3ellem d-darija men 3am.",fr:"Je veux apprendre le darija depuis un an.",blank_ar:"كنبغي",blank_lat:"kanbghi",cat:"Verbes A1"},
+{ar:"___ للسوق يشتري الخضرة والخبز.",lat:"___ l-souq yshri l-khodra w l-khubz.",fr:"Il est allé au marché acheter des légumes et du pain.",blank_ar:"مشى",blank_lat:"msha",cat:"Verbes A1"},
+{ar:"___ واحد الرجل يسأل على الكتاب المقدس.",lat:"___ wa7ed r-rajel ysowwel 3la l-Kitab l-Muqaddas.",fr:"Un homme est venu demander au sujet de la Bible.",blank_ar:"جا",blank_lat:"ja",cat:"Verbes A1"},
+{ar:"ما ___ ش كيفاش نجاوب على سؤاله.",lat:"Ma ___ sh kifash njaweb 3la su'alih.",fr:"Je ne savais pas comment répondre à sa question.",blank_ar:"عرفت",blank_lat:"3reft",cat:"Verbes A1"},
+{ar:"___ مزيان ما قلت؟",lat:"___ mezyan ma golt?",fr:"Tu as bien compris ce que j'ai dit ?",blank_ar:"فهمت",blank_lat:"fhemti",cat:"Verbes A1"},
+{ar:"كنـ ___ الكتاب المقدس كل يوم الصباح.",lat:"Kan___ l-Kitab l-Muqaddas kull youm s-sba7.",fr:"Je lis la Bible chaque matin.",blank_ar:"قرا",blank_lat:"qra",cat:"Verbes A1"},
+{ar:"___ الناس فهاد الحي على الحياة الأبدية.",lat:"___ n-nas f-had l-7ay 3la l-7ayat l-abadiya.",fr:"Nous avons parlé aux gens de ce quartier de la vie éternelle.",blank_ar:"هضرنا",blank_lat:"hdrna",cat:"Verbes A1"},
+{ar:"___ واحد الكتاب مزيان عند الجارة.",lat:"___ wa7ed l-ktab mezyan 3end l-jara.",fr:"J'ai vu un beau livre chez la voisine.",blank_ar:"شفت",blank_lat:"shft",cat:"Verbes A1"},
+{ar:"___ الخبز والزيتون للفطور.",lat:"___ l-khubz w l-zitun l-l-ftur.",fr:"J'ai acheté du pain et des olives pour le petit-déjeuner.",blank_ar:"شريت",blank_lat:"shrit",cat:"Verbes A1"},
+{ar:"كن___ فالسوق ملي شفت جارتي.",lat:"Kan___ f-s-souq mli shft jarti.",fr:"Je travaillais au marché quand j'ai vu ma voisine.",blank_ar:"خدم",blank_lat:"khdem",cat:"Verbes A1"},
+{ar:"___ معاه بالدارجة ساعة كاملة.",lat:"___ m3ah b-d-darija sa3a kamla.",fr:"Nous avons parlé avec lui en darija pendant une heure entière.",blank_ar:"هضرنا",blank_lat:"hdrna",cat:"Verbes A1"},
+// ── VERBES A2 ──────────────────────────────────────────────
+{ar:"___ نستمر في الخدمة رغم الصعاب.",lat:"___ nstymer f-l-khidma reghm s-si3ab.",fr:"J'ai décidé de continuer le service malgré les difficultés.",blank_ar:"قررت",blank_lat:"qrrart",cat:"Verbes A2"},
+{ar:"___ شنو قالي البارح في الاجتماع.",lat:"___ shnu qali l-bareh f-l-ijtima3.",fr:"Je me suis souvenu de ce qu'il m'a dit hier à la réunion.",blank_ar:"تفكرت",blank_lat:"t-fekkert",cat:"Verbes A2"},
+{ar:"___ الموعد، سمح لي على التأخر.",lat:"___ l-maw3id, smeh lia 3la t-ta'khir.",fr:"J'ai oublié le rendez-vous, excuse-moi pour le retard.",blank_ar:"نسيت",blank_lat:"nsit",cat:"Verbes A2"},
+{ar:"___ في إيجاد شخص مهتم بالكتاب.",lat:"___ f-iyad shakhs mehtam b-l-Kitab.",fr:"Il a réussi à trouver une personne intéressée par la Bible.",blank_ar:"نجح",blank_lat:"njeh",cat:"Verbes A2"},
+{ar:"___ على سؤاله عن اسم الله بصراحة.",lat:"___ 3la su'alih 3en isem Allah b-sara7a.",fr:"J'ai répondu à sa question sur le nom de Dieu honnêtement.",blank_ar:"جاوبت",blank_lat:"jawbt",cat:"Verbes A2"},
+{ar:"___ عن اسم الله، فقلت له يهوه.",lat:"___ 3en isem Allah, f-golt lu Yehova.",fr:"Il a demandé le nom de Dieu, alors je lui ai dit Jéhovah.",blank_ar:"سووأل",blank_lat:"sowwel",cat:"Verbes A2"},
+{ar:"___ الدارجة ديال ستة شهور.",lat:"___ d-darija dyal setta shhor.",fr:"J'ai appris le darija en six mois.",blank_ar:"تعلمت",blank_lat:"t3ellemet",cat:"Verbes A2"},
+{ar:"___ نتعلم كيفاش نجاوب على أسئلة الناس.",lat:"___ nt3ellem kifash njaweb 3la as'ila n-nas.",fr:"Je continue à apprendre comment répondre aux questions des gens.",blank_ar:"كنستمر",blank_lat:"kanstymer",cat:"Verbes A2"},
+{ar:"___ في إقناعه بقراءة الكراسة.",lat:"___ f-iqna3ih b-qra'at l-kurras.",fr:"Je n'ai pas réussi à le convaincre de lire la brochure.",blank_ar:"ما نجحتش",blank_lat:"ma njehtsh",cat:"Verbes A2"},
+{ar:"___ الكتاب المقدس بكلتا يديه.",lat:"___ l-Kitab l-Muqaddas bzouj idih.",fr:"Il a pris la Bible des deux mains.",blank_ar:"خدا",blank_lat:"khda",cat:"Verbes A2"},
+// ── NOURRITURE ─────────────────────────────────────────────
+{ar:"شربنا ___ مع الجيران وهضرنا على الكتاب.",lat:"Shrebna ___ m3a l-jiran w hdrna 3la l-Kitab.",fr:"Nous avons bu du thé avec les voisins et parlé de la Bible.",blank_ar:"أتاي",blank_lat:"atay",cat:"Nourriture"},
+{ar:"___ المغربي بنين بزاف عندنا.",lat:"___ l-mghribi bnin bezzaf 3endna.",fr:"Le pain marocain est très bon chez nous.",blank_ar:"الخبز",blank_lat:"l-khubz",cat:"Nourriture"},
+{ar:"كنتغدى بالـ ___ كل يوم جمعة.",lat:"Kantghda b-l-___ kull youm jum3a.",fr:"Je déjeune au couscous chaque vendredi.",blank_ar:"كسكس",blank_lat:"couscous",cat:"Nourriture"},
+{ar:"الـ ___ كتكون بنينة بزاف في رمضان.",lat:"L-___ katkon bnina bezzaf f-Ramadan.",fr:"La harira est très délicieuse pendant le Ramadan.",blank_ar:"حريرة",blank_lat:"harira",cat:"Nourriture"},
+{ar:"دعتنا وقدمت لنا ___ وكعك.",lat:"D3etna w qadmat lna ___ w ka3k.",fr:"Elle nous a reçus et offert du thé et des gâteaux.",blank_ar:"أتاي",blank_lat:"atay",cat:"Nourriture"},
+{ar:"كنأكل ___ مع الزيتون للفطور.",lat:"Kankol ___ m3a z-zitun l-l-ftur.",fr:"Je mange du pain avec des olives pour le petit-déjeuner.",blank_ar:"الخبز",blank_lat:"l-khubz",cat:"Nourriture"},
+{ar:"الـ ___ المغربي مشهور في العالم.",lat:"L-___ l-mghribi mshhur f-l-3alam.",fr:"Le tajine marocain est connu dans le monde entier.",blank_ar:"طاجين",blank_lat:"tajine",cat:"Nourriture"},
+// ── MAISON & VILLE ─────────────────────────────────────────
+{ar:"طرقت الـ ___ وما جاوبني حتى أحد.",lat:"Trqqet l-___ w ma jawbni 7ta 7ad.",fr:"J'ai frappé à la porte et personne n'a répondu.",blank_ar:"باب",blank_lat:"bab",cat:"Maison"},
+{ar:"الـ ___ ديالهم كبيرة وزوينة بزاف.",lat:"D-___ dyalhom kbira w zwina bezzaf.",fr:"Leur maison est très grande et belle.",blank_ar:"دار",blank_lat:"dar",cat:"Maison"},
+{ar:"مشيت للـ ___ نشري الخضرة الصباح.",lat:"Mshit l-___ nshri l-khodra s-sba7.",fr:"Je suis allé au marché acheter des légumes le matin.",blank_ar:"سوق",blank_lat:"souq",cat:"Ville & Voyage"},
+{ar:"الـ ___ قريب من الحي ديالنا.",lat:"L-___ qrib men l-7ay dyalna.",fr:"La mosquée est proche de notre quartier.",blank_ar:"جامع",blank_lat:"jame3",cat:"Ville & Voyage"},
+{ar:"الـ ___ للمحطة مشية عشر دقايق.",lat:"T-___ l-l-ma7atta mshya 3shrin dqayeq.",fr:"La route vers la gare est à dix minutes à pied.",blank_ar:"طريق",blank_lat:"triq",cat:"Ville & Voyage"},
+{ar:"زرت ___ جديدة في الضاحية.",lat:"Zret ___ jdida f-d-da7ya.",fr:"J'ai visité un nouveau quartier en banlieue.",blank_ar:"حومة",blank_lat:"7ouma",cat:"Ville & Voyage"},
+// ── ADJECTIFS ─────────────────────────────────────────────
+{ar:"شفت كتاب ___ عن الحياة الأبدية.",lat:"Shft ktab ___ 3la l-7ayat l-abadiya.",fr:"J'ai vu un beau livre sur la vie éternelle.",blank_ar:"زوين",blank_lat:"zwin",cat:"Adjectifs"},
+{ar:"الكراسة الـ ___ سهلة الفهم بزاف.",lat:"L-kurras l-___ sahl l-fhom bezzaf.",fr:"La nouvelle brochure est très facile à comprendre.",blank_ar:"جديدة",blank_lat:"jdida",cat:"Adjectifs"},
+{ar:"الله ___ على كل شيء.",lat:"Allah ___ 3la kull shi.",fr:"Dieu est grand sur toute chose.",blank_ar:"كبير",blank_lat:"kbir",cat:"Adjectifs"},
+{ar:"الدارجة ___ إلا تعلمتها مع أحد.",lat:"D-darija ___ ila t3ellemtiha m3a wa7ed.",fr:"Le darija est facile si on l'apprend avec quelqu'un.",blank_ar:"سهلة",blank_lat:"sahla",cat:"Adjectifs"},
+{ar:"___ تقرا الكتاب المقدس كل يوم.",lat:"___ tqra l-Kitab l-Muqaddas kull youm.",fr:"Il est nécessaire de lire la Bible chaque jour.",blank_ar:"ضروري",blank_lat:"dar-ouri",cat:"Adjectifs"},
+{ar:"الناس كانو ___ بزاف معنا.",lat:"N-nas kanu ___ bezzaf m3ana.",fr:"Les gens étaient très aimables avec nous.",blank_ar:"ظرفاء",blank_lat:"drafa",cat:"Adjectifs"},
+{ar:"الوضع ___ ولاكين الله كيعاون.",lat:"L-wad3 ___ walakin Allah ka3awn.",fr:"La situation est difficile mais Dieu aide.",blank_ar:"صعيب",blank_lat:"s3ib",cat:"Adjectifs"},
+{ar:"هاد الخبر ___ بزاف.",lat:"Had l-khbar ___ bezzaf.",fr:"Cette nouvelle est très bonne.",blank_ar:"مزيان",blank_lat:"mezyan",cat:"Adjectifs"},
+// ── CORPS & SANTÉ ─────────────────────────────────────────
+{ar:"الـ ___ نعمة من عند الله.",lat:"S-___ n3ma men 3end Allah.",fr:"La santé est un bienfait de Dieu.",blank_ar:"صحة",blank_lat:"seha",cat:"Corps & Santé"},
+{ar:"عندي ___ في الرأس.",lat:"3endi ___ f-r-ras.",fr:"J'ai mal à la tête.",blank_ar:"وجع",blank_lat:"wje3",cat:"Corps & Santé"},
+{ar:"مشى عند الـ ___ والحمد لله برا.",lat:"Msha 3end t-___ w hamdullah bra.",fr:"Il est allé chez le médecin et Dieu merci il est guéri.",blank_ar:"طبيب",blank_lat:"tbib",cat:"Corps & Santé"},
+{ar:"الـ ___ القلب كيبدا بالإيمان.",lat:"L-___ s-salim kibda b-l-iman.",fr:"Un cœur sain commence par la foi.",blank_ar:"قلب",blank_lat:"qelb",cat:"Corps & Santé"},
+// ── CONNECTEURS ───────────────────────────────────────────
+{ar:"بغيت نجي ___ كنت مشغول.",lat:"Bghit nji ___ kont mshghoul.",fr:"Je voulais venir mais j'étais occupé.",blank_ar:"ولاكين",blank_lat:"walakin",cat:"Connecteurs"},
+{ar:"ما مشيتش ___ كان الجو بارد.",lat:"Ma mshitsh ___ kan l-jaw bard.",fr:"Je ne suis pas allé parce qu'il faisait froid.",blank_ar:"حيت",blank_lat:"hit",cat:"Connecteurs"},
+{ar:"كنزور الناس ___ نحضر معاهم على الكتاب.",lat:"Kanzur n-nas ___ n7der m3ahom 3la l-Kitab.",fr:"Je visite les gens pour parler avec eux de la Bible.",blank_ar:"باش",blank_lat:"bash",cat:"Connecteurs"},
+{ar:"الناس فهاد الحي مهتمين ___ بالكتاب.",lat:"N-nas f-had l-7ay mehtamin ___ b-l-Kitab.",fr:"Les gens de ce quartier sont très intéressés par la Bible.",blank_ar:"بزاف",blank_lat:"bezzaf",cat:"Connecteurs"},
+{ar:"___ خاصك تصبر وتستمر في الخدمة.",lat:"___ khasek tsber w tstymer f-l-khidma.",fr:"Il te faut juste être patient et continuer dans le service.",blank_ar:"غير",blank_lat:"ghir",cat:"Connecteurs"},
+{ar:"في ___ الكتاب المقدس كيجاوب على كل سؤال.",lat:"F-l-___, l-Kitab l-Muqaddas kajaweb 3la kull su'al.",fr:"En réalité, la Bible répond à toute question.",blank_ar:"حقيقة",blank_lat:"7aqiqa",cat:"Connecteurs"},
+{ar:"___ خاصنا نكملو الدراسة كل أسبوع.",lat:"___ khasna nkmlu d-dirasa kull simana.",fr:"C'est pourquoi nous devons poursuivre l'étude chaque semaine.",blank_ar:"داكشي علاش",blank_lat:"dak-shi 3lash",cat:"Connecteurs"},
+{ar:"جيت ___ نساعدك في هاد الأمر.",lat:"Jit ___ nsa3dek f-had l-amr.",fr:"Je suis venu pour t'aider dans cette affaire.",blank_ar:"باش",blank_lat:"bash",cat:"Connecteurs"},
+{ar:"___ نديرو هاد الشي ___ ما ننساوش.",lat:"___ ndiru had shi ___ ma nnsaw-sh.",fr:"Faisons cela maintenant pour ne pas oublier.",blank_ar:"دابا",blank_lat:"daba",cat:"Connecteurs"},
+{ar:"قلي شنو كتفكر، ___ في الحقيقة.",lat:"Qoli shnu katfekker, ___ f-l-7aqiqa.",fr:"Dis-moi ce que tu penses vraiment.",blank_ar:"بصراحة",blank_lat:"b-sara7a",cat:"Connecteurs"},
+// ── ABSTRAIT & ÉMOTIONS ───────────────────────────────────
+{ar:"الله كيحب جميع الناس بدون ___.",lat:"Allah ki7eb jmi3 n-nas bla ___.",fr:"Dieu aime tous les gens sans exception.",blank_ar:"استثناء",blank_lat:"istiθna'",cat:"Abstrait"},
+{ar:"الـ ___ الحقيقية كتيجي من الله.",lat:"L-___ l-7aqiqiya katiji men Allah.",fr:"La vraie joie vient de Dieu.",blank_ar:"فرحة",blank_lat:"fer7a",cat:"Abstrait"},
+{ar:"الـ ___ في الله كتعطيك السلام.",lat:"T-___ f-Allah katitik s-salam.",fr:"La confiance en Dieu te donne la paix.",blank_ar:"ثقة",blank_lat:"teqa",cat:"Abstrait"},
+{ar:"الـ ___ دايما كيبان في الآخر.",lat:"L-___ daymen kiban f-l-akhir.",fr:"La vérité apparaît toujours à la fin.",blank_ar:"حق",blank_lat:"7aq",cat:"Abstrait"},
+{ar:"عندي ___ مزيانة باش نتعلم أحسن.",lat:"3endi ___ mezyana bash nt3ellem a7san.",fr:"J'ai une bonne idée pour mieux apprendre.",blank_ar:"فكرة",blank_lat:"fikra",cat:"Abstrait"},
+{ar:"الـ ___ مفتاح النجاح في الخدمة.",lat:"S-___ mfta7 n-nja7 f-l-khidma.",fr:"La patience est la clé du succès dans le service.",blank_ar:"صبر",blank_lat:"sabr",cat:"Abstrait"},
+{ar:"ما عنديش ___ كيف نقولها.",lat:"Ma 3endish ___ kif nqulha.",fr:"Je ne sais pas comment la définir, c'est son problème.",blank_ar:"مشكيل",blank_lat:"mushkil",cat:"Abstrait"},
+{ar:"الـ ___ ديال الخدمة يستاهل.",lat:"L-___ dyal l-khidma ysta7el.",fr:"La récompense du service en vaut la peine.",blank_ar:"أجر",blank_lat:"ajr",cat:"Abstrait"},
+// ── SPIRITUEL ─────────────────────────────────────────────
+{ar:"___ كيحب اللي كيخدموه بصدق.",lat:"___ ki7eb lli kikhdemuh b-sedq.",fr:"Dieu aime ceux qui le servent sincèrement.",blank_ar:"الله",blank_lat:"Allah",cat:"Spirituel"},
+{ar:"الـ ___ فيه كلام الله بالكامل.",lat:"L-___ fih kalam Allah b-l-kamal.",fr:"La Bible contient entièrement la parole de Dieu.",blank_ar:"كتاب المقدس",blank_lat:"Kitab l-Muqaddas",cat:"Spirituel"},
+{ar:"الـ ___ كتقربنا من الله كل يوم.",lat:"S-___ katqarbna men Allah kull youm.",fr:"La prière nous rapproche de Dieu chaque jour.",blank_ar:"صلاة",blank_lat:"salat",cat:"Spirituel"},
+{ar:"الـ ___ باب مفتوح لكل واحد.",lat:"T-___ bab mftu7 l-kull wa7ed.",fr:"Le repentir est une porte ouverte à tous.",blank_ar:"توبة",blank_lat:"tawba",cat:"Spirituel"},
+{ar:"الـ ___ خدمة مقدسة ومهمة.",lat:"D-___ khidma muqaddasa w muhimma.",fr:"La prédication est un service sacré et important.",blank_ar:"دعوة",blank_lat:"da3wa",cat:"Spirituel"},
+{ar:"رحمة الله ___ على عباده دايما.",lat:"Ra7mat Allah ___ 3la 3ibadih daymen.",fr:"La miséricorde de Dieu est toujours grande envers ses serviteurs.",blank_ar:"كبيرة",blank_lat:"kbira",cat:"Spirituel"},
+{ar:"الـ ___ كيعطينا القوة في الصعاب.",lat:"L-___ ka3tina l-quwwa f-s-si3ab.",fr:"La foi nous donne de la force dans les épreuves.",blank_ar:"إيمان",blank_lat:"iman",cat:"Spirituel"},
+{ar:"الـ ___ ديال الله خير من كل شيء.",lat:"L-___ dyal Allah khir men kull shi.",fr:"La bonté de Dieu est meilleure que toute chose.",blank_ar:"خير",blank_lat:"khayr",cat:"Spirituel"},
+{ar:"خاصنا نطلبو ___ الله في الصلاة.",lat:"Khasna ntlbu ___ Allah f-s-salat.",fr:"Nous devons demander la miséricorde de Dieu dans la prière.",blank_ar:"رحمة",blank_lat:"rahmah",cat:"Spirituel"},
+{ar:"الـ ___ خاصها تبقى ثابتة في القلب.",lat:"L-___ khassha tbqa thabita f-l-qelb.",fr:"La foi doit rester ferme dans le cœur.",blank_ar:"أمانة",blank_lat:"amana",cat:"Spirituel"},
+// ── TERRAIN & PRÉDICATION ─────────────────────────────────
+{ar:"سلام، ___ معاك نهضر لحظة من فضلك.",lat:"Salam, ___ m3ak n7der l7ẑa men fadlek.",fr:"Bonjour, est-ce que je peux te parler un moment s'il te plaît.",blank_ar:"يمكن",blank_lat:"yimken",cat:"Spirituel"},
+{ar:"أنا ___ دال يهوه، جيت نشارك رسالة.",lat:"Ana ___ dyal Yehova, jit nshark risala.",fr:"Je suis Témoin de Jéhovah, je suis venu partager un message.",blank_ar:"شاهد",blank_lat:"shahid",cat:"Spirituel"},
+{ar:"واش ___ الكتاب المقدس من قبل؟",lat:"Wash ___ l-Kitab l-Muqaddas men qbel?",fr:"Est-ce que tu as déjà lu la Bible ?",blank_ar:"قريت",blank_lat:"qrit",cat:"Spirituel"},
+{ar:"الكتاب المقدس فيه ___ على أسئلة الحياة.",lat:"L-Kitab l-Muqaddas fih ___ 3la as'ila l-7ayat.",fr:"La Bible a des réponses aux questions de la vie.",blank_ar:"إجابات",blank_lat:"ijabat",cat:"Spirituel"},
+{ar:"واش يمكن لي ___ هاد الكراسة؟",lat:"Wash yimken lia ___ had l-kurras?",fr:"Est-ce que je peux te laisser cette brochure ?",blank_ar:"نخليك",blank_lat:"nkhlilek",cat:"Spirituel"},
+{ar:"هاد الكتاب ___ بلا ثمن.",lat:"Had l-ktab ___ bla thaman.",fr:"Ce livre est totalement gratuit.",blank_ar:"مجاني",blank_lat:"majani",cat:"Spirituel"},
+{ar:"الله ___ اسم وهو يهوه.",lat:"Allah 3endu ___ w huwa Yehova.",fr:"Dieu a un nom et c'est Jéhovah.",blank_ar:"اسم",blank_lat:"isem",cat:"Spirituel"},
+{ar:"شنو ___ في اسم الله؟",lat:"Shnu ___ f-isem Allah?",fr:"Qu'est-ce que tu penses du nom de Dieu ?",blank_ar:"كتفكر",blank_lat:"katfekker",cat:"Spirituel"},
+{ar:"يمكن ليك ___ الكتاب المقدس بلا فلوس فالإنترنت.",lat:"Yimken lik ___ l-Kitab l-Muqaddas bla flous f-l-internet.",fr:"Tu peux lire la Bible gratuitement sur internet.",blank_ar:"تقرا",blank_lat:"tqra",cat:"Spirituel"},
+{ar:"___ بزاف على وقتك والحديث.",lat:"___ bezzaf 3la waqtek w l-7adith.",fr:"Merci beaucoup pour ton temps et la conversation.",blank_ar:"شكرا",blank_lat:"shukran",cat:"Spirituel"},
+// ── PROFESSIONS & ÉDUCATION ───────────────────────────────
+{ar:"الـ ___ قالي خاصني نرتاح.",lat:"T-___ qali khasni nrta7.",fr:"Le médecin m'a dit que je dois me reposer.",blank_ar:"طبيب",blank_lat:"tbib",cat:"Professions"},
+{ar:"الـ ___ شرح الدرس بطريقة مزيانة.",lat:"L-___ shre7 d-dars b-tariqa mezyana.",fr:"Le professeur a expliqué la leçon d'une belle façon.",blank_ar:"أستاد",blank_lat:"oustad",cat:"Professions"},
+{ar:"تعلمت الـ ___ باش نخدم في الكرازة.",lat:"T3ellemet d-___ bash nkhdem f-l-kiraza.",fr:"J'ai appris le darija pour travailler dans la prédication.",blank_ar:"دارجة",blank_lat:"darija",cat:"Éducation"},
+{ar:"كل ___ عندها جمالها وأسرارها.",lat:"Kull ___ 3endha jmalha w asrariha.",fr:"Chaque langue a sa beauté et ses secrets.",blank_ar:"لغة",blank_lat:"logha",cat:"Éducation"},
+{ar:"هاد ___ مهم، خاصنا نفهموه بالكامل.",lat:"Had ___ muhim, khasna nfhemuh b-l-kamal.",fr:"Cette leçon est importante, nous devons la comprendre entièrement.",blank_ar:"الدرس",blank_lat:"d-dars",cat:"Éducation"},
+// ── TECH & TRAVAIL ────────────────────────────────────────
+{ar:"استعملت الـ ___ نبحث على معلومات الكتاب.",lat:"St3melt l-___ nb7eth 3la m3lumat l-Kitab.",fr:"J'ai utilisé internet pour chercher des infos sur la Bible.",blank_ar:"إنترنت",blank_lat:"internet",cat:"Tech & Travail"},
+{ar:"بعثت رسالة للـ ___ ديالي على الموعد.",lat:"Ba3thet risala l-___ dyali 3la l-maw3id.",fr:"J'ai envoyé un message à mon collègue au sujet du rendez-vous.",blank_ar:"خدام",blank_lat:"khaddam",cat:"Tech & Travail"},
+{ar:"الـ ___ عندنا كل اثنين.",lat:"L-___ 3endna kull tneyn.",fr:"La réunion de travail a lieu chaque lundi.",blank_ar:"اجتماع",blank_lat:"ijtima3",cat:"Tech & Travail"},
+{ar:"عندي ___ كبيرة في الخدمة.",lat:"3endi ___ kbira f-l-khidma.",fr:"J'ai beaucoup d'expérience dans le service.",blank_ar:"خبرة",blank_lat:"khibra",cat:"Tech & Travail"},
+// ── IDIOMES ───────────────────────────────────────────────
+{ar:"قالي ___ والله، على الراس والعين.",lat:"Qali bismillah, ___ w l-3in.",fr:"Il m'a dit de tout cœur, avec plaisir.",blank_ar:"على الراس",blank_lat:"3la r-ras",cat:"Idiomes"},
+{ar:"___ 3lik، ما خاصكش تقول هكدا.",lat:"___ 3lik, ma khasek-sh tgol hakda.",fr:"Honte à toi, tu ne dois pas parler ainsi.",blank_ar:"حشومة",blank_lat:"hshouma",cat:"Idiomes"},
+{ar:"مشاتعليك الحال، ___ قبل ما تمشي.",lat:"M-shat 3lik l-7al, ___ qbel ma tmshi.",fr:"Tu es en retard, appelle avant de partir.",blank_ar:"عيط",blank_lat:"3ayt",cat:"Idiomes"},
+{ar:"الله ___ الصحة لكل واحد خدم معاه.",lat:"Allah ___ s-se7a l-kull wa7ed khdem m3ah.",fr:"Que Dieu donne la santé à tous ceux qui ont travaillé avec lui.",blank_ar:"يعطي",blank_lat:"ya3ti",cat:"Idiomes"},
+// ── VERBES AVANCÉS ────────────────────────────────────────
+{ar:"___ واخصني نستمر رغم الصعاب.",lat:"___ w khasni nstymer reghm s-si3ab.",fr:"Je dois avoir patience et continuer malgré les difficultés.",blank_ar:"خاصني نصبر",blank_lat:"khasni nsber",cat:"Verbes avancés"},
+{ar:"___ الله اللي أخطأ في حقك.",lat:"___ Allah lli akhta f-7aqak.",fr:"Pardonne à ceux qui t'ont fait du tort, comme Dieu pardonne.",blank_ar:"سامح",blank_lat:"sameh",cat:"Verbes avancés"},
+{ar:"خاصك ___ باش تلقى الجواب.",lat:"Khasek ___ bash tlqa l-jawab.",fr:"Tu dois chercher pour trouver la réponse.",blank_ar:"تفتش",blank_lat:"tftesh",cat:"Verbes avancés"},
+{ar:"___ على واحد الكتاب مزيان في المكتبة.",lat:"___ 3la wa7ed l-ktab mezyan f-l-maktaba.",fr:"J'ai trouvé un beau livre à la bibliothèque.",blank_ar:"لقيت",blank_lat:"lqit",cat:"Verbes avancés"},
+{ar:"___ في الخدمة وما رجعتش بكري.",lat:"___ f-l-khidma w ma rj3tsh bekri.",fr:"Je me suis attardé dans le service et je ne suis pas rentré tôt.",blank_ar:"تأخرت",blank_lat:"t-a'khert",cat:"Verbes avancés"},
+{ar:"___ واحد على الكتاب المقدس فالإنترنت.",lat:"___ wa7ed 3la l-Kitab l-Muqaddas f-l-internet.",fr:"Quelqu'un m'a posé une question sur la Bible sur internet.",blank_ar:"سووأل",blank_lat:"sowwel",cat:"Verbes avancés"},
+// ── CORPS & SANTÉ suite ───────────────────────────────────
+{ar:"الـ ___ السليم هو اللي كيساعد على الصبر.",lat:"L-___ s-salim huwa lli ka-ysa3d 3la s-sabr.",fr:"L'esprit sain est celui qui aide à être patient.",blank_ar:"عقل",blank_lat:"3eqel",cat:"Corps & Santé"},
+{ar:"قالت ما عندهاش ___ فالرأس.",lat:"Qalet ma 3endhash ___ f-r-ras.",fr:"Elle a dit qu'elle n'avait pas mal à la tête.",blank_ar:"وجع",blank_lat:"wje3",cat:"Corps & Santé"},
+// ── CONNECTEURS suite ─────────────────────────────────────
+{ar:"___ جيت للدار ملي شفت الضوء مضاء.",lat:"___ jit l-d-dar mli shft d-dow mdha.",fr:"Je suis rentré à la maison quand j'ai vu la lumière allumée.",blank_ar:"مني",blank_lat:"mni",cat:"Connecteurs"},
+{ar:"الخدمة مزيانة ___ تحتاج صبر كبير.",lat:"L-khidma mezyana ___ t7taj sabr kbir.",fr:"Le service est bien mais il nécessite beaucoup de patience.",blank_ar:"ولاكين",blank_lat:"walakin",cat:"Connecteurs"},
+{ar:"___ كنتكلم معاه، فهمت أنه مهتم.",lat:"___ kantkellem m3ah, fhemt annahu mehtam.",fr:"Pendant que je lui parlais, j'ai compris qu'il était intéressé.",blank_ar:"ملي",blank_lat:"mli",cat:"Connecteurs"},
+{ar:"___ ما جاوبش، صبرت وكملت.",lat:"___ ma jawabsh, sbrt w kmlt.",fr:"Même s'il n'a pas répondu, j'ai été patient et j'ai continué.",blank_ar:"وخا",blank_lat:"wakha",cat:"Connecteurs"},
+// ── PRONOMS suite ─────────────────────────────────────────
+{ar:"___ مهتمين بزاف بما قلتهم.",lat:"___ mehtamin bezzaf b-ma qoltlhom.",fr:"Ils étaient très intéressés par ce que je leur ai dit.",blank_ar:"هوما",blank_lat:"huma",cat:"Pronoms"},
+{ar:"___ وأنا كنا نقرأو الكتاب مع بعض.",lat:"___ w ana kna nqraw l-Kitab m3a b3d.",fr:"Lui et moi lisions la Bible ensemble.",blank_ar:"هوا",blank_lat:"huwa",cat:"Pronoms"},
+// ── NOMBRES suite ────────────────────────────────────────
+{ar:"___ الخميس عندي اجتماع مع الأسرة.",lat:"___ l-khamis 3endi ijtima3 m3a l-osra.",fr:"Ce jeudi j'ai une réunion avec la famille.",blank_ar:"اليوم",blank_lat:"l-youm",cat:"Nombres"},
+{ar:"جيت للحي هاد الـ ___ خمس مرات.",lat:"Jit l-l-7ay had s-___ khemsa mrrat.",fr:"Je suis venu dans ce quartier cinq fois cette semaine.",blank_ar:"سيمانة",blank_lat:"simana",cat:"Nombres"},
+// ── SALUTATIONS suite ─────────────────────────────────────
+{ar:"___ نرجع نزورك مرة أخرى.",lat:"___ nerja3 nzurek merra okhra.",fr:"Si Dieu le veut, je reviendrai te voir une autre fois.",blank_ar:"إن شاء الله",blank_lat:"inshallah",cat:"Salutations"},
+{ar:"مسى الخير، ___ كيف حالك؟",lat:"Mselkhir, ___ kif 7alek?",fr:"Bonsoir, alors comment tu vas ?",blank_ar:"إذن",blank_lat:"iden",cat:"Salutations"},
+// ── ABSTRAIT suite ───────────────────────────────────────
+{ar:"الـ ___ الحقيقي مش في المال بل في القلب.",lat:"L-___ l-7aqiqi mash f-l-mal bel f-l-qelb.",fr:"Le vrai bonheur n'est pas dans l'argent mais dans le cœur.",blank_ar:"فرحة",blank_lat:"fer7a",cat:"Abstrait"},
+{ar:"___ الخدمة مش سهل ولاكين يستاهل.",lat:"___ l-khidma mash sahl walakin ysta7el.",fr:"Le chemin du service n'est pas facile mais il en vaut la peine.",blank_ar:"طريق",blank_lat:"triq",cat:"Abstrait"},
+{ar:"خاصنا نتعلم من ___ ديالنا.",lat:"Khasna nt3ellem men ___ dyalna.",fr:"Nous devons apprendre de nos erreurs.",blank_ar:"أخطاء",blank_lat:"akhta'",cat:"Abstrait"},
+{ar:"الـ ___ في الله أقوى من كل خوف.",lat:"T-___ f-Allah aqwa men kull khuf.",fr:"La confiance en Dieu est plus forte que toute peur.",blank_ar:"ثقة",blank_lat:"teqa",cat:"Abstrait"},
+{ar:"___ الجيران مهم في الخدمة اليومية.",lat:"___ l-jiran muhim f-l-khidma l-yawmiya.",fr:"Respecter les voisins est important dans le service quotidien.",blank_ar:"احترام",blank_lat:"i7tiram",cat:"Abstrait"},
+];
+
+// ══════════════════════════════════════════════════════════
+// FILL-IN-BLANK PANEL STATE
+// ══════════════════════════════════════════════════════════
+let p2Cat='Toutes', p2Current=null, p2Score=0, p2Total=0;
+
+const P2_CATS=['Toutes',...new Set(FIB.map(s=>s.cat))];
+
+function initP2(){
+  buildP2CatRow();
+  nextP2();
+}
+
+function buildP2CatRow(){
+  const el=document.getElementById('p2CatRow'); el.innerHTML='';
+  P2_CATS.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='cat-pill'+(c===p2Cat?' active':'');
+    const n=c==='Toutes'?FIB.length:FIB.filter(s=>s.cat===c).length;
+    b.textContent=c+' ('+n+')';
+    b.onclick=()=>{
+      p2Cat=c;
+      document.querySelectorAll('#p2CatRow .cat-pill').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      nextP2();
+    };
+    el.appendChild(b);
+  });
+}
+
+function getP2Pool(){
+  return p2Cat==='Toutes'?FIB:FIB.filter(s=>s.cat===p2Cat);
+}
+
+function nextP2(){
+  p2Current=null;
+  document.getElementById('p2Reveal').style.display='none';
+  document.getElementById('p2Feedback').className='feedback';
+  document.getElementById('p2Input').value='';
+  document.getElementById('p2Input').classList.remove('correct','wrong');
+  document.getElementById('p2Input').disabled=false;
+  document.getElementById('p2Input').focus();
+
+  const pool=getP2Pool();
+  if(!pool.length) return;
+  p2Current=pool[Math.floor(Math.random()*pool.length)];
+
+  document.getElementById('p2Cat').textContent=p2Current.cat;
+
+  // Render Arabic sentence with blank highlighted
+  const arBlanked=p2Current.ar.replace('___',
+    '<span style="color:var(--gold);font-weight:700;letter-spacing:.05em">______</span>');
+  document.getElementById('p2SentenceAr').innerHTML=arBlanked;
+
+  // Arabizi with blank
+  const latBlanked=p2Current.lat.replace('___',
+    '<span style="color:var(--gold);font-weight:700">______</span>');
+  document.getElementById('p2SentenceLat').innerHTML=latBlanked;
+
+  // French
+  document.getElementById('p2SentenceFr').textContent=p2Current.fr;
+}
+
+function checkP2(){
+  if(!p2Current) return;
+  const input=document.getElementById('p2Input');
+  const val=input.value.trim();
+  if(!val) return;
+
+  p2Total++; document.getElementById('p2Total').textContent=p2Total;
+
+  const v=val.toLowerCase().replace(/\s+/g,' ').trim();
+  const okAr=val===p2Current.blank_ar || p2Current.blank_ar.includes(val);
+  const okLat=v===p2Current.blank_lat.toLowerCase() ||
+    p2Current.blank_lat.toLowerCase().includes(v) ||
+    v===norm(p2Current.blank_lat);
+  const ok=okAr||okLat;
+
+  if(ok){
+    p2Score++; document.getElementById('p2Score').textContent=p2Score;
+    input.classList.add('correct'); input.disabled=true;
+    showEl('p2Feedback','✓ Correct !','correct');
+  } else {
+    input.classList.add('wrong');
+    showEl('p2Feedback','✗ '+p2Current.blank_ar+' · '+p2Current.blank_lat,'wrong');
+  }
+
+  const pct=Math.round((p2Score/p2Total)*100);
+  document.getElementById('p2Pct').textContent=p2Total>0?pct+'%':'—';
+
+  // Always reveal
+  revealP2();
+  setTimeout(()=>nextP2(), ok?1600:2200);
+}
+
+function revealP2(){
+  document.getElementById('p2RevealWord').textContent=p2Current.blank_ar;
+  document.getElementById('p2RevealLat').textContent=p2Current.blank_lat;
+  // Show full sentence
+  document.getElementById('p2RevealFull').textContent=p2Current.ar.replace('___',p2Current.blank_ar);
+  document.getElementById('p2Reveal').style.display='block';
+}
+
+function speakP2(){
+  if(!p2Current) return;
+  const full=p2Current.ar.replace('___',p2Current.blank_ar);
+  const u=new SpeechSynthesisUtterance(full);
+  u.lang='ar-MA'; u.rate=0.8;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+// ══════════════════════════════════════════════════════════
+// CONJUGATION DATA
+// Each verb: {inf, ar, fr, cat, forms}
+// forms: { tense: { pronoun: {ar, lat} } }
+// Tenses: passe, present, futur, negatif, imperatif
+// Pronouns: ana, nta, nti, huwa, hiya, hna, ntuma, huma
+// ══════════════════════════════════════════════════════════
+const VERBS=[
+{inf:"Msha",ar:"مشى",fr:"Aller",cat:"A1",forms:{
+  passe:{ana:{ar:"مشيت",lat:"mshit"},nta:{ar:"مشيتي",lat:"mshiti"},nti:{ar:"مشيتي",lat:"mshiti"},huwa:{ar:"مشى",lat:"msha"},hiya:{ar:"مشات",lat:"mshat"},hna:{ar:"مشينا",lat:"mshina"},ntuma:{ar:"مشيتو",lat:"mshitu"},huma:{ar:"مشاو",lat:"mshaw"}},
+  present:{ana:{ar:"كنمشي",lat:"kanmshi"},nta:{ar:"كتمشي",lat:"katmshi"},nti:{ar:"كتمشي",lat:"katmshi"},huwa:{ar:"كيمشي",lat:"kimshi"},hiya:{ar:"كتمشي",lat:"katmshi"},hna:{ar:"كنمشيو",lat:"kanmshiw"},ntuma:{ar:"كتمشيو",lat:"katmshiw"},huma:{ar:"كيمشيو",lat:"kimshiw"}},
+  futur:{ana:{ar:"غادي نمشي",lat:"ghadi nmshi"},nta:{ar:"غادي تمشي",lat:"ghadi tmshi"},nti:{ar:"غادي تمشي",lat:"ghadi tmshi"},huwa:{ar:"غادي يمشي",lat:"ghadi ymshi"},hiya:{ar:"غادي تمشي",lat:"ghadi tmshi"},hna:{ar:"غادي نمشيو",lat:"ghadi nmshiw"},ntuma:{ar:"غادي تمشيو",lat:"ghadi tmshiw"},huma:{ar:"غادي يمشيو",lat:"ghadi ymshiw"}},
+  negatif:{ana:{ar:"ما مشيتش",lat:"ma mshitsh"},nta:{ar:"ما مشيتيش",lat:"ma mshitish"},nti:{ar:"ما مشيتيش",lat:"ma mshitish"},huwa:{ar:"ما مشاش",lat:"ma mshash"},hiya:{ar:"ما مشاتش",lat:"ma mshatsh"},hna:{ar:"ما مشيناش",lat:"ma mshinash"},ntuma:{ar:"ما مشيتوش",lat:"ma mshitush"},huma:{ar:"ما مشاوش",lat:"ma mshawsh"}},
+  imperatif:{nta:{ar:"سير",lat:"sir"},nti:{ar:"سيري",lat:"siri"},ntuma:{ar:"سيرو",lat:"siru"}},
+}},
+{inf:"Ja",ar:"جا",fr:"Venir",cat:"A1",forms:{
+  passe:{ana:{ar:"جيت",lat:"jit"},nta:{ar:"جيتي",lat:"jiti"},nti:{ar:"جيتي",lat:"jiti"},huwa:{ar:"جا",lat:"ja"},hiya:{ar:"جات",lat:"jat"},hna:{ar:"جينا",lat:"jina"},ntuma:{ar:"جيتو",lat:"jitu"},huma:{ar:"جاو",lat:"jaw"}},
+  present:{ana:{ar:"كنجي",lat:"kanji"},nta:{ar:"كتجي",lat:"katji"},nti:{ar:"كتجي",lat:"katji"},huwa:{ar:"كيجي",lat:"kiji"},hiya:{ar:"كتجي",lat:"katji"},hna:{ar:"كنجيو",lat:"kanjiw"},ntuma:{ar:"كتجيو",lat:"katjiw"},huma:{ar:"كيجيو",lat:"kijiw"}},
+  futur:{ana:{ar:"غادي نجي",lat:"ghadi nji"},nta:{ar:"غادي تجي",lat:"ghadi tji"},nti:{ar:"غادي تجي",lat:"ghadi tji"},huwa:{ar:"غادي يجي",lat:"ghadi yji"},hiya:{ar:"غادي تجي",lat:"ghadi tji"},hna:{ar:"غادي نجيو",lat:"ghadi njiw"},ntuma:{ar:"غادي تجيو",lat:"ghadi tjiw"},huma:{ar:"غادي يجيو",lat:"ghadi yjiw"}},
+  negatif:{ana:{ar:"ما جيتش",lat:"ma jitsh"},nta:{ar:"ما جيتيش",lat:"ma jitish"},nti:{ar:"ما جيتيش",lat:"ma jitish"},huwa:{ar:"ما جاش",lat:"ma jash"},hiya:{ar:"ما جاتش",lat:"ma jatsh"},hna:{ar:"ما جيناش",lat:"ma jinash"},ntuma:{ar:"ما جيتوش",lat:"ma jitush"},huma:{ar:"ما جاوش",lat:"ma jawsh"}},
+  imperatif:{nta:{ar:"أجي",lat:"aji"},nti:{ar:"أجي",lat:"aji"},ntuma:{ar:"أجيو",lat:"ajiw"}},
+}},
+{inf:"Dar",ar:"دار",fr:"Faire / Mettre",cat:"A1",forms:{
+  passe:{ana:{ar:"دريت",lat:"drit"},nta:{ar:"دريتي",lat:"driti"},nti:{ar:"دريتي",lat:"driti"},huwa:{ar:"دار",lat:"dar"},hiya:{ar:"دارت",lat:"dart"},hna:{ar:"درينا",lat:"drina"},ntuma:{ar:"دريتو",lat:"dritu"},huma:{ar:"داروا",lat:"darw"}},
+  present:{ana:{ar:"كندير",lat:"kandir"},nta:{ar:"كتدير",lat:"katdir"},nti:{ar:"كتديري",lat:"katdiri"},huwa:{ar:"كيدير",lat:"kidir"},hiya:{ar:"كتدير",lat:"katdir"},hna:{ar:"كنديرو",lat:"kandiru"},ntuma:{ar:"كتديرو",lat:"katdiru"},huma:{ar:"كيديرو",lat:"kidiru"}},
+  futur:{ana:{ar:"غادي ندير",lat:"ghadi ndir"},nta:{ar:"غادي تدير",lat:"ghadi tdir"},nti:{ar:"غادي تديري",lat:"ghadi tdiri"},huwa:{ar:"غادي يدير",lat:"ghadi ydir"},hiya:{ar:"غادي تدير",lat:"ghadi tdir"},hna:{ar:"غادي نديرو",lat:"ghadi ndiru"},ntuma:{ar:"غادي تديرو",lat:"ghadi tdiru"},huma:{ar:"غادي يديرو",lat:"ghadi ydiru"}},
+  negatif:{ana:{ar:"ما دريتش",lat:"ma dritsh"},nta:{ar:"ما دريتيش",lat:"ma dritish"},nti:{ar:"ما دريتيش",lat:"ma dritish"},huwa:{ar:"ما دارش",lat:"ma darsh"},hiya:{ar:"ما دارتش",lat:"ma dartsh"},hna:{ar:"ما دريناش",lat:"ma drinash"},ntuma:{ar:"ما دريتوش",lat:"ma dritush"},huma:{ar:"ما داروش",lat:"ma darwsh"}},
+  imperatif:{nta:{ar:"دير",lat:"dir"},nti:{ar:"ديري",lat:"diri"},ntuma:{ar:"ديرو",lat:"diru"}},
+}},
+{inf:"Kla",ar:"كلا",fr:"Manger",cat:"A1",forms:{
+  passe:{ana:{ar:"كليت",lat:"klit"},nta:{ar:"كليتي",lat:"kliti"},nti:{ar:"كليتي",lat:"kliti"},huwa:{ar:"كلا",lat:"kla"},hiya:{ar:"كلات",lat:"klat"},hna:{ar:"كلينا",lat:"klina"},ntuma:{ar:"كليتو",lat:"klitu"},huma:{ar:"كلاو",lat:"klaw"}},
+  present:{ana:{ar:"كناكل",lat:"kanakol"},nta:{ar:"كتاكل",lat:"katakol"},nti:{ar:"كتاكلي",lat:"katakli"},huwa:{ar:"كياكل",lat:"kiakol"},hiya:{ar:"كتاكل",lat:"katakol"},hna:{ar:"كناكلو",lat:"kanaklw"},ntuma:{ar:"كتاكلو",lat:"kataklw"},huma:{ar:"كياكلو",lat:"kiaklw"}},
+  futur:{ana:{ar:"غادي ناكل",lat:"ghadi nakol"},nta:{ar:"غادي تاكل",lat:"ghadi takol"},nti:{ar:"غادي تاكلي",lat:"ghadi takli"},huwa:{ar:"غادي ياكل",lat:"ghadi yakol"},hiya:{ar:"غادي تاكل",lat:"ghadi takol"},hna:{ar:"غادي ناكلو",lat:"ghadi naklw"},ntuma:{ar:"غادي تاكلو",lat:"ghadi taklw"},huma:{ar:"غادي ياكلو",lat:"ghadi yaklw"}},
+  negatif:{ana:{ar:"ما كليتش",lat:"ma klitsh"},nta:{ar:"ما كليتيش",lat:"ma klitish"},nti:{ar:"ما كليتيش",lat:"ma klitish"},huwa:{ar:"ما كلاش",lat:"ma klash"},hiya:{ar:"ما كلاتش",lat:"ma klatsh"},hna:{ar:"ما كليناش",lat:"ma klinash"},ntuma:{ar:"ما كليتوش",lat:"ma klitush"},huma:{ar:"ما كلاوش",lat:"ma klawsh"}},
+  imperatif:{nta:{ar:"كول",lat:"kul"},nti:{ar:"كولي",lat:"kuli"},ntuma:{ar:"كولو",lat:"kulu"}},
+}},
+{inf:"Shrab",ar:"شرب",fr:"Boire",cat:"A1",forms:{
+  passe:{ana:{ar:"شربت",lat:"shrbt"},nta:{ar:"شربتي",lat:"shrbti"},nti:{ar:"شربتي",lat:"shrbti"},huwa:{ar:"شرب",lat:"shrab"},hiya:{ar:"شربت",lat:"shrbet"},hna:{ar:"شربنا",lat:"shrbna"},ntuma:{ar:"شربتو",lat:"shrbtu"},huma:{ar:"شربو",lat:"shrbw"}},
+  present:{ana:{ar:"كنشرب",lat:"kanshrab"},nta:{ar:"كتشرب",lat:"katshrab"},nti:{ar:"كتشربي",lat:"katshrbi"},huwa:{ar:"كيشرب",lat:"kishrab"},hiya:{ar:"كتشرب",lat:"katshrab"},hna:{ar:"كنشربو",lat:"kanshrbw"},ntuma:{ar:"كتشربو",lat:"katshrbw"},huma:{ar:"كيشربو",lat:"kishrbw"}},
+  futur:{ana:{ar:"غادي نشرب",lat:"ghadi nshrab"},nta:{ar:"غادي تشرب",lat:"ghadi tshrab"},nti:{ar:"غادي تشربي",lat:"ghadi tshrbi"},huwa:{ar:"غادي يشرب",lat:"ghadi yshrab"},hiya:{ar:"غادي تشرب",lat:"ghadi tshrab"},hna:{ar:"غادي نشربو",lat:"ghadi nshrbw"},ntuma:{ar:"غادي تشربو",lat:"ghadi tshrbw"},huma:{ar:"غادي يشربو",lat:"ghadi yshrbw"}},
+  negatif:{ana:{ar:"ما شربتش",lat:"ma shrbtsh"},nta:{ar:"ما شربتيش",lat:"ma shrbtish"},nti:{ar:"ما شربتيش",lat:"ma shrbtish"},huwa:{ar:"ما شربش",lat:"ma shrabsh"},hiya:{ar:"ما شربتش",lat:"ma shrbetsh"},hna:{ar:"ما شربناش",lat:"ma shrbna-sh"},ntuma:{ar:"ما شربتوش",lat:"ma shrbtush"},huma:{ar:"ما شربوش",lat:"ma shrbwsh"}},
+  imperatif:{nta:{ar:"شرب",lat:"shrab"},nti:{ar:"شربي",lat:"shrbi"},ntuma:{ar:"شربو",lat:"shrbw"}},
+}},
+{inf:"Hder",ar:"هضر",fr:"Parler",cat:"A1",forms:{
+  passe:{ana:{ar:"هضرت",lat:"hdrt"},nta:{ar:"هضرتي",lat:"hdrti"},nti:{ar:"هضرتي",lat:"hdrti"},huwa:{ar:"هضر",lat:"hder"},hiya:{ar:"هضرت",lat:"hdret"},hna:{ar:"هضرنا",lat:"hdrna"},ntuma:{ar:"هضرتو",lat:"hdrtu"},huma:{ar:"هضرو",lat:"hdrw"}},
+  present:{ana:{ar:"كنهضر",lat:"kanhder"},nta:{ar:"كتهضر",lat:"kathder"},nti:{ar:"كتهضري",lat:"kathdri"},huwa:{ar:"كيهضر",lat:"kihder"},hiya:{ar:"كتهضر",lat:"kathder"},hna:{ar:"كنهضرو",lat:"kanhdru"},ntuma:{ar:"كتهضرو",lat:"kathdru"},huma:{ar:"كيهضرو",lat:"kihdru"}},
+  futur:{ana:{ar:"غادي نهضر",lat:"ghadi nhder"},nta:{ar:"غادي تهضر",lat:"ghadi thder"},nti:{ar:"غادي تهضري",lat:"ghadi thdri"},huwa:{ar:"غادي يهضر",lat:"ghadi yhder"},hiya:{ar:"غادي تهضر",lat:"ghadi thder"},hna:{ar:"غادي نهضرو",lat:"ghadi nhdru"},ntuma:{ar:"غادي تهضرو",lat:"ghadi thdru"},huma:{ar:"غادي يهضرو",lat:"ghadi yhdru"}},
+  negatif:{ana:{ar:"ما هضرتش",lat:"ma hdrtsh"},nta:{ar:"ما هضرتيش",lat:"ma hdrtish"},nti:{ar:"ما هضرتيش",lat:"ma hdrtish"},huwa:{ar:"ما هضرش",lat:"ma hdersh"},hiya:{ar:"ما هضرتش",lat:"ma hdretsh"},hna:{ar:"ما هضرناش",lat:"ma hdrnash"},ntuma:{ar:"ما هضرتوش",lat:"ma hdrtush"},huma:{ar:"ما هضروش",lat:"ma hdrwsh"}},
+  imperatif:{nta:{ar:"هضر",lat:"hder"},nti:{ar:"هضري",lat:"hdri"},ntuma:{ar:"هضرو",lat:"hdru"}},
+}},
+{inf:"Sma3",ar:"سمع",fr:"Entendre",cat:"A1",forms:{
+  passe:{ana:{ar:"سمعت",lat:"sm3t"},nta:{ar:"سمعتي",lat:"sm3ti"},nti:{ar:"سمعتي",lat:"sm3ti"},huwa:{ar:"سمع",lat:"sma3"},hiya:{ar:"سمعت",lat:"sm3et"},hna:{ar:"سمعنا",lat:"sm3na"},ntuma:{ar:"سمعتو",lat:"sm3tu"},huma:{ar:"سمعو",lat:"sm3w"}},
+  present:{ana:{ar:"كنسمع",lat:"kansma3"},nta:{ar:"كتسمع",lat:"katsma3"},nti:{ar:"كتسمعي",lat:"katsm3i"},huwa:{ar:"كيسمع",lat:"kisma3"},hiya:{ar:"كتسمع",lat:"katsma3"},hna:{ar:"كنسمعو",lat:"kansm3w"},ntuma:{ar:"كتسمعو",lat:"katsm3w"},huma:{ar:"كيسمعو",lat:"kism3w"}},
+  futur:{ana:{ar:"غادي نسمع",lat:"ghadi nsma3"},nta:{ar:"غادي تسمع",lat:"ghadi tsma3"},nti:{ar:"غادي تسمعي",lat:"ghadi tsm3i"},huwa:{ar:"غادي يسمع",lat:"ghadi ysma3"},hiya:{ar:"غادي تسمع",lat:"ghadi tsma3"},hna:{ar:"غادي نسمعو",lat:"ghadi nsm3w"},ntuma:{ar:"غادي تسمعو",lat:"ghadi tsm3w"},huma:{ar:"غادي يسمعو",lat:"ghadi ysm3w"}},
+  negatif:{ana:{ar:"ما سمعتش",lat:"ma sm3tsh"},nta:{ar:"ما سمعتيش",lat:"ma sm3tish"},nti:{ar:"ما سمعتيش",lat:"ma sm3tish"},huwa:{ar:"ما سمعش",lat:"ma sma3sh"},hiya:{ar:"ما سمعتش",lat:"ma sm3etsh"},hna:{ar:"ما سمعناش",lat:"ma sm3nash"},ntuma:{ar:"ما سمعتوش",lat:"ma sm3tush"},huma:{ar:"ما سمعوش",lat:"ma sm3wsh"}},
+  imperatif:{nta:{ar:"اسمع",lat:"sma3"},nti:{ar:"اسمعي",lat:"sm3i"},ntuma:{ar:"اسمعو",lat:"sm3w"}},
+}},
+{inf:"3ref",ar:"عرف",fr:"Savoir / Connaître",cat:"A1",forms:{
+  passe:{ana:{ar:"عرفت",lat:"3reft"},nta:{ar:"عرفتي",lat:"3refti"},nti:{ar:"عرفتي",lat:"3refti"},huwa:{ar:"عرف",lat:"3ref"},hiya:{ar:"عرفت",lat:"3refet"},hna:{ar:"عرفنا",lat:"3refna"},ntuma:{ar:"عرفتو",lat:"3reftu"},huma:{ar:"عرفو",lat:"3refw"}},
+  present:{ana:{ar:"كنعرف",lat:"kan3ref"},nta:{ar:"كتعرف",lat:"kat3ref"},nti:{ar:"كتعرفي",lat:"kat3rfi"},huwa:{ar:"كيعرف",lat:"ki3ref"},hiya:{ar:"كتعرف",lat:"kat3ref"},hna:{ar:"كنعرفو",lat:"kan3rfw"},ntuma:{ar:"كتعرفو",lat:"kat3rfw"},huma:{ar:"كيعرفو",lat:"ki3rfw"}},
+  futur:{ana:{ar:"غادي نعرف",lat:"ghadi n3ref"},nta:{ar:"غادي تعرف",lat:"ghadi t3ref"},nti:{ar:"غادي تعرفي",lat:"ghadi t3rfi"},huwa:{ar:"غادي يعرف",lat:"ghadi y3ref"},hiya:{ar:"غادي تعرف",lat:"ghadi t3ref"},hna:{ar:"غادي نعرفو",lat:"ghadi n3rfw"},ntuma:{ar:"غادي تعرفو",lat:"ghadi t3rfw"},huma:{ar:"غادي يعرفو",lat:"ghadi y3rfw"}},
+  negatif:{ana:{ar:"ما عرفتش",lat:"ma 3reftsh"},nta:{ar:"ما عرفتيش",lat:"ma 3reftish"},nti:{ar:"ما عرفتيش",lat:"ma 3reftish"},huwa:{ar:"ما عرفش",lat:"ma 3refsh"},hiya:{ar:"ما عرفتش",lat:"ma 3refetsh"},hna:{ar:"ما عرفناش",lat:"ma 3refnash"},ntuma:{ar:"ما عرفتوش",lat:"ma 3reftush"},huma:{ar:"ما عرفوش",lat:"ma 3refwsh"}},
+  imperatif:{nta:{ar:"عرف",lat:"3ref"},nti:{ar:"عرفي",lat:"3rfi"},ntuma:{ar:"عرفو",lat:"3rfw"}},
+}},
+{inf:"Fhem",ar:"فهم",fr:"Comprendre",cat:"A1",forms:{
+  passe:{ana:{ar:"فهمت",lat:"fhmt"},nta:{ar:"فهمتي",lat:"fhmti"},nti:{ar:"فهمتي",lat:"fhmti"},huwa:{ar:"فهم",lat:"fhem"},hiya:{ar:"فهمت",lat:"fhemet"},hna:{ar:"فهمنا",lat:"fhmna"},ntuma:{ar:"فهمتو",lat:"fhmtu"},huma:{ar:"فهمو",lat:"fhmw"}},
+  present:{ana:{ar:"كنفهم",lat:"kanfhem"},nta:{ar:"كتفهم",lat:"katfhem"},nti:{ar:"كتفهمي",lat:"katfhmi"},huwa:{ar:"كيفهم",lat:"kifhem"},hiya:{ar:"كتفهم",lat:"katfhem"},hna:{ar:"كنفهمو",lat:"kanfhmw"},ntuma:{ar:"كتفهمو",lat:"katfhmw"},huma:{ar:"كيفهمو",lat:"kifhmw"}},
+  futur:{ana:{ar:"غادي نفهم",lat:"ghadi nfhem"},nta:{ar:"غادي تفهم",lat:"ghadi tfhem"},nti:{ar:"غادي تفهمي",lat:"ghadi tfhmi"},huwa:{ar:"غادي يفهم",lat:"ghadi yfhem"},hiya:{ar:"غادي تفهم",lat:"ghadi tfhem"},hna:{ar:"غادي نفهمو",lat:"ghadi nfhmw"},ntuma:{ar:"غادي تفهمو",lat:"ghadi tfhmw"},huma:{ar:"غادي يفهمو",lat:"ghadi yfhmw"}},
+  negatif:{ana:{ar:"ما فهمتش",lat:"ma fhmtsh"},nta:{ar:"ما فهمتيش",lat:"ma fhmtish"},nti:{ar:"ما فهمتيش",lat:"ma fhmtish"},huwa:{ar:"ما فهمش",lat:"ma fhemsh"},hiya:{ar:"ما فهمتش",lat:"ma fhemetsh"},hna:{ar:"ما فهمناش",lat:"ma fhmnash"},ntuma:{ar:"ما فهمتوش",lat:"ma fhmtush"},huma:{ar:"ما فهموش",lat:"ma fhmwsh"}},
+  imperatif:{nta:{ar:"فهم",lat:"fhem"},nti:{ar:"فهمي",lat:"fhmi"},ntuma:{ar:"فهمو",lat:"fhmw"}},
+}},
+{inf:"Qra",ar:"قرا",fr:"Lire / Étudier",cat:"A1",forms:{
+  passe:{ana:{ar:"قريت",lat:"qrit"},nta:{ar:"قريتي",lat:"qriti"},nti:{ar:"قريتي",lat:"qriti"},huwa:{ar:"قرا",lat:"qra"},hiya:{ar:"قرات",lat:"qrat"},hna:{ar:"قرينا",lat:"qrina"},ntuma:{ar:"قريتو",lat:"qritu"},huma:{ar:"قراو",lat:"qraw"}},
+  present:{ana:{ar:"كنقرا",lat:"kanqra"},nta:{ar:"كتقرا",lat:"katqra"},nti:{ar:"كتقري",lat:"katqri"},huwa:{ar:"كيقرا",lat:"kiqra"},hiya:{ar:"كتقرا",lat:"katqra"},hna:{ar:"كنقراو",lat:"kanqraw"},ntuma:{ar:"كتقراو",lat:"katqraw"},huma:{ar:"كيقراو",lat:"kiqraw"}},
+  futur:{ana:{ar:"غادي نقرا",lat:"ghadi nqra"},nta:{ar:"غادي تقرا",lat:"ghadi tqra"},nti:{ar:"غادي تقري",lat:"ghadi tqri"},huwa:{ar:"غادي يقرا",lat:"ghadi yqra"},hiya:{ar:"غادي تقرا",lat:"ghadi tqra"},hna:{ar:"غادي نقراو",lat:"ghadi nqraw"},ntuma:{ar:"غادي تقراو",lat:"ghadi tqraw"},huma:{ar:"غادي يقراو",lat:"ghadi yqraw"}},
+  negatif:{ana:{ar:"ما قريتش",lat:"ma qritsh"},nta:{ar:"ما قريتيش",lat:"ma qritish"},nti:{ar:"ما قريتيش",lat:"ma qritish"},huwa:{ar:"ما قراش",lat:"ma qrash"},hiya:{ar:"ما قراتش",lat:"ma qratsh"},hna:{ar:"ما قريناش",lat:"ma qrinash"},ntuma:{ar:"ما قريتوش",lat:"ma qritush"},huma:{ar:"ما قراوش",lat:"ma qrawsh"}},
+  imperatif:{nta:{ar:"قرا",lat:"qra"},nti:{ar:"قري",lat:"qri"},ntuma:{ar:"قراو",lat:"qraw"}},
+}},
+{inf:"Bgha",ar:"بغى",fr:"Vouloir / Aimer",cat:"A1",forms:{
+  passe:{ana:{ar:"بغيت",lat:"bghit"},nta:{ar:"بغيتي",lat:"bghiti"},nti:{ar:"بغيتي",lat:"bghiti"},huwa:{ar:"بغى",lat:"bgha"},hiya:{ar:"بغات",lat:"bghat"},hna:{ar:"بغينا",lat:"bghina"},ntuma:{ar:"بغيتو",lat:"bghitu"},huma:{ar:"بغاو",lat:"bghaw"}},
+  present:{ana:{ar:"كنبغي",lat:"kanbghi"},nta:{ar:"كتبغي",lat:"katbghi"},nti:{ar:"كتبغي",lat:"katbghi"},huwa:{ar:"كيبغي",lat:"kibghi"},hiya:{ar:"كتبغي",lat:"katbghi"},hna:{ar:"كنبغيو",lat:"kanbghiw"},ntuma:{ar:"كتبغيو",lat:"katbghiw"},huma:{ar:"كيبغيو",lat:"kibghiw"}},
+  futur:{ana:{ar:"غادي نبغي",lat:"ghadi nbghi"},nta:{ar:"غادي تبغي",lat:"ghadi tbghi"},nti:{ar:"غادي تبغي",lat:"ghadi tbghi"},huwa:{ar:"غادي يبغي",lat:"ghadi ybghi"},hiya:{ar:"غادي تبغي",lat:"ghadi tbghi"},hna:{ar:"غادي نبغيو",lat:"ghadi nbghiw"},ntuma:{ar:"غادي تبغيو",lat:"ghadi tbghiw"},huma:{ar:"غادي يبغيو",lat:"ghadi ybghiw"}},
+  negatif:{ana:{ar:"ما بغيتش",lat:"ma bghitsh"},nta:{ar:"ما بغيتيش",lat:"ma bghitish"},nti:{ar:"ما بغيتيش",lat:"ma bghitish"},huwa:{ar:"ما بغاش",lat:"ma bghash"},hiya:{ar:"ما بغاتش",lat:"ma bghatsh"},hna:{ar:"ما بغيناش",lat:"ma bghinash"},ntuma:{ar:"ما بغيتوش",lat:"ma bghitush"},huma:{ar:"ما بغاوش",lat:"ma bghawsh"}},
+  imperatif:{nta:{ar:"—",lat:"(pas d'impératif)"},nti:{ar:"—",lat:"(pas d'impératif)"},ntuma:{ar:"—",lat:"(pas d'impératif)"}},
+}},
+{inf:"Jaweb",ar:"جاوب",fr:"Répondre",cat:"A2",forms:{
+  passe:{ana:{ar:"جاوبت",lat:"jawbt"},nta:{ar:"جاوبتي",lat:"jawbti"},nti:{ar:"جاوبتي",lat:"jawbti"},huwa:{ar:"جاوب",lat:"jaweb"},hiya:{ar:"جاوبت",lat:"jawbet"},hna:{ar:"جاوبنا",lat:"jawbna"},ntuma:{ar:"جاوبتو",lat:"jawbtu"},huma:{ar:"جاوبو",lat:"jawbw"}},
+  present:{ana:{ar:"كنجاوب",lat:"kanjawb"},nta:{ar:"كتجاوب",lat:"katjawb"},nti:{ar:"كتجاوبي",lat:"katjawbi"},huwa:{ar:"كيجاوب",lat:"kijawb"},hiya:{ar:"كتجاوب",lat:"katjawb"},hna:{ar:"كنجاوبو",lat:"kanjawbw"},ntuma:{ar:"كتجاوبو",lat:"katjawbw"},huma:{ar:"كيجاوبو",lat:"kijawbw"}},
+  futur:{ana:{ar:"غادي نجاوب",lat:"ghadi njawb"},nta:{ar:"غادي تجاوب",lat:"ghadi tjawb"},nti:{ar:"غادي تجاوبي",lat:"ghadi tjawbi"},huwa:{ar:"غادي يجاوب",lat:"ghadi yjawb"},hiya:{ar:"غادي تجاوب",lat:"ghadi tjawb"},hna:{ar:"غادي نجاوبو",lat:"ghadi njawbw"},ntuma:{ar:"غادي تجاوبو",lat:"ghadi tjawbw"},huma:{ar:"غادي يجاوبو",lat:"ghadi yjawbw"}},
+  negatif:{ana:{ar:"ما جاوبتش",lat:"ma jawbtsh"},nta:{ar:"ما جاوبتيش",lat:"ma jawbtish"},nti:{ar:"ما جاوبتيش",lat:"ma jawbtish"},huwa:{ar:"ما جاوبش",lat:"ma jawbsh"},hiya:{ar:"ما جاوبتش",lat:"ma jawbetsh"},hna:{ar:"ما جاوبناش",lat:"ma jawbnash"},ntuma:{ar:"ما جاوبتوش",lat:"ma jawbtush"},huma:{ar:"ما جاوبوش",lat:"ma jawbwsh"}},
+  imperatif:{nta:{ar:"جاوب",lat:"jawb"},nti:{ar:"جاوبي",lat:"jawbi"},ntuma:{ar:"جاوبو",lat:"jawbw"}},
+}},
+{inf:"Sowwel",ar:"سووأل",fr:"Demander / Poser une question",cat:"A2",forms:{
+  passe:{ana:{ar:"سووألت",lat:"sowwlt"},nta:{ar:"سووألتي",lat:"sowwlti"},nti:{ar:"سووألتي",lat:"sowwlti"},huwa:{ar:"سووأل",lat:"sowwel"},hiya:{ar:"سووألت",lat:"sowwlet"},hna:{ar:"سووألنا",lat:"sowwlna"},ntuma:{ar:"سووألتو",lat:"sowwltu"},huma:{ar:"سووألو",lat:"sowwlw"}},
+  present:{ana:{ar:"كنسووأل",lat:"kansowwl"},nta:{ar:"كتسووأل",lat:"katsowwl"},nti:{ar:"كتسووألي",lat:"katsowwli"},huwa:{ar:"كيسووأل",lat:"kisowwl"},hiya:{ar:"كتسووأل",lat:"katsowwl"},hna:{ar:"كنسووألو",lat:"kansowwlw"},ntuma:{ar:"كتسووألو",lat:"katsowwlw"},huma:{ar:"كيسووألو",lat:"kisowwlw"}},
+  futur:{ana:{ar:"غادي نسووأل",lat:"ghadi nsowwl"},nta:{ar:"غادي تسووأل",lat:"ghadi tsowwl"},nti:{ar:"غادي تسووألي",lat:"ghadi tsowwli"},huwa:{ar:"غادي يسووأل",lat:"ghadi ysowwl"},hiya:{ar:"غادي تسووأل",lat:"ghadi tsowwl"},hna:{ar:"غادي نسووألو",lat:"ghadi nsowwlw"},ntuma:{ar:"غادي تسووألو",lat:"ghadi tsowwlw"},huma:{ar:"غادي يسووألو",lat:"ghadi ysowwlw"}},
+  negatif:{ana:{ar:"ما سووألتش",lat:"ma sowwltsh"},nta:{ar:"ما سووألتيش",lat:"ma sowwltish"},nti:{ar:"ما سووألتيش",lat:"ma sowwltish"},huwa:{ar:"ما سووألش",lat:"ma sowwlsh"},hiya:{ar:"ما سووألتش",lat:"ma sowwletsh"},hna:{ar:"ما سووألناش",lat:"ma sowwlnash"},ntuma:{ar:"ما سووألتوش",lat:"ma sowwltush"},huma:{ar:"ما سووألوش",lat:"ma sowwlwsh"}},
+  imperatif:{nta:{ar:"سووأل",lat:"sowwl"},nti:{ar:"سووألي",lat:"sowwli"},ntuma:{ar:"سووألو",lat:"sowwlw"}},
+}},
+{inf:"Nsa",ar:"نسى",fr:"Oublier",cat:"A2",forms:{
+  passe:{ana:{ar:"نسيت",lat:"nsit"},nta:{ar:"نسيتي",lat:"nsiti"},nti:{ar:"نسيتي",lat:"nsiti"},huwa:{ar:"نسى",lat:"nsa"},hiya:{ar:"نسات",lat:"nsat"},hna:{ar:"نسينا",lat:"nsina"},ntuma:{ar:"نسيتو",lat:"nsitu"},huma:{ar:"نساو",lat:"nsaw"}},
+  present:{ana:{ar:"كننسى",lat:"kannsa"},nta:{ar:"كتنسى",lat:"katnsa"},nti:{ar:"كتنسي",lat:"katnsi"},huwa:{ar:"كينسى",lat:"kinsa"},hiya:{ar:"كتنسى",lat:"katnsa"},hna:{ar:"كننساو",lat:"kannsaw"},ntuma:{ar:"كتنساو",lat:"katnsaw"},huma:{ar:"كينساو",lat:"kinsaw"}},
+  futur:{ana:{ar:"غادي ننسى",lat:"ghadi nnsa"},nta:{ar:"غادي تنسى",lat:"ghadi tnsa"},nti:{ar:"غادي تنسي",lat:"ghadi tnsi"},huwa:{ar:"غادي ينسى",lat:"ghadi ynsa"},hiya:{ar:"غادي تنسى",lat:"ghadi tnsa"},hna:{ar:"غادي ننساو",lat:"ghadi nnsaw"},ntuma:{ar:"غادي تنساو",lat:"ghadi tnsaw"},huma:{ar:"غادي ينساو",lat:"ghadi ynsaw"}},
+  negatif:{ana:{ar:"ما نسيتش",lat:"ma nsitsh"},nta:{ar:"ما نسيتيش",lat:"ma nsitish"},nti:{ar:"ما نسيتيش",lat:"ma nsitish"},huwa:{ar:"ما نساش",lat:"ma nsash"},hiya:{ar:"ما نساتش",lat:"ma nsatsh"},hna:{ar:"ما نسيناش",lat:"ma nsinash"},ntuma:{ar:"ما نسيتوش",lat:"ma nsitush"},huma:{ar:"ما نساوش",lat:"ma nsawsh"}},
+  imperatif:{nta:{ar:"—",lat:"(pas d'impératif)"},nti:{ar:"—",lat:"(pas d'impératif)"},ntuma:{ar:"—",lat:"(pas d'impératif)"}},
+}},
+{inf:"Khdem",ar:"خدم",fr:"Travailler",cat:"A1",forms:{
+  passe:{ana:{ar:"خدمت",lat:"khdmt"},nta:{ar:"خدمتي",lat:"khdmti"},nti:{ar:"خدمتي",lat:"khdmti"},huwa:{ar:"خدم",lat:"khdem"},hiya:{ar:"خدمت",lat:"khdemet"},hna:{ar:"خدمنا",lat:"khdmna"},ntuma:{ar:"خدمتو",lat:"khdmtu"},huma:{ar:"خدمو",lat:"khdmw"}},
+  present:{ana:{ar:"كنخدم",lat:"kankhdem"},nta:{ar:"كتخدم",lat:"katkhdem"},nti:{ar:"كتخدمي",lat:"katkhdmi"},huwa:{ar:"كيخدم",lat:"kikhdem"},hiya:{ar:"كتخدم",lat:"katkhdem"},hna:{ar:"كنخدمو",lat:"kankhdmw"},ntuma:{ar:"كتخدمو",lat:"katkhdmw"},huma:{ar:"كيخدمو",lat:"kikhdmw"}},
+  futur:{ana:{ar:"غادي نخدم",lat:"ghadi nkhdem"},nta:{ar:"غادي تخدم",lat:"ghadi tkhdem"},nti:{ar:"غادي تخدمي",lat:"ghadi tkhdmi"},huwa:{ar:"غادي يخدم",lat:"ghadi ykhdem"},hiya:{ar:"غادي تخدم",lat:"ghadi tkhdem"},hna:{ar:"غادي نخدمو",lat:"ghadi nkhdmw"},ntuma:{ar:"غادي تخدمو",lat:"ghadi tkhdmw"},huma:{ar:"غادي يخدمو",lat:"ghadi ykhdmw"}},
+  negatif:{ana:{ar:"ما خدمتش",lat:"ma khdmtsh"},nta:{ar:"ما خدمتيش",lat:"ma khdmtish"},nti:{ar:"ما خدمتيش",lat:"ma khdmtish"},huwa:{ar:"ما خدمش",lat:"ma khdemsh"},hiya:{ar:"ما خدمتش",lat:"ma khdemtsh"},hna:{ar:"ما خدمناش",lat:"ma khdmnash"},ntuma:{ar:"ما خدمتوش",lat:"ma khdmtush"},huma:{ar:"ما خدموش",lat:"ma khdmwsh"}},
+  imperatif:{nta:{ar:"خدم",lat:"khdem"},nti:{ar:"خدمي",lat:"khdmi"},ntuma:{ar:"خدمو",lat:"khdmw"}},
+}},
+];
+
+const PRONOUNS=['ana','nta','nti','huwa','hiya','hna','ntuma','huma'];
+const PRONOUN_LABELS={ana:'أنا (ana)',nta:'نتا (nta — masc)',nti:'نتي (nti — fém)',huwa:'هوا (huwa)',hiya:'هي (hiya)',hna:'حنا (hna)',ntuma:'نتوما (ntuma)',huma:'هوما (huma)'};
+const TENSE_LABELS={passe:'Passé',present:'Présent',futur:'Futur',negatif:'Négatif',imperatif:'Impératif'};
+
+// ══════════════════════════════════════════════════════════
+// CONJUGATION STATE
+// ══════════════════════════════════════════════════════════
+let conjMode='drill', conjVerb=VERBS[0], conjCurrent=null;
+let conjScore=0, conjTotal=0;
+
+function initConj(){
+  // Populate verb selector
+  const sel=document.getElementById('conjVerbSelect');
+  VERBS.forEach((v,i)=>{
+    const opt=document.createElement('option');
+    opt.value=i; opt.textContent=v.inf+' — '+v.fr+' ('+v.cat+')';
+    sel.appendChild(opt);
+  });
+  renderConjTable();
+  nextConj();
+}
+
+function selectVerb(){
+  conjVerb=VERBS[document.getElementById('conjVerbSelect').value];
+  renderConjTable();
+  renderTenseTable();
+  nextConj();
+}
+
+function randomVerb(){
+  const idx=Math.floor(Math.random()*VERBS.length);
+  document.getElementById('conjVerbSelect').value=idx;
+  conjVerb=VERBS[idx];
+  renderConjTable();
+  renderTenseTable();
+  nextConj();
+}
+
+function setConjMode(m){
+  conjMode=m;
+  ['drill','table','tenses'].forEach(x=>{
+    document.getElementById('conjTab-'+x).classList.toggle('active',x===m);
+  });
+  document.getElementById('conjDrillArea').style.display=m==='drill'?'block':'none';
+  document.getElementById('conjTableArea').style.display=m==='table'?'block':'none';
+  document.getElementById('conjTensesArea').style.display=m==='tenses'?'block':'none';
+  document.getElementById('conjScoreBar').style.display=m==='drill'?'flex':'none';
+  if(m==='table') renderConjTable();
+  if(m==='tenses') renderTensePicker();
+}
+
+// ── DRILL ─────────────────────────────────────────────────
+function nextConj(){
+  conjCurrent=null;
+  document.getElementById('conjReveal').style.display='none';
+  document.getElementById('conjFeedback').className='feedback';
+  document.getElementById('conjInput').value='';
+  document.getElementById('conjInput').classList.remove('correct','wrong');
+  document.getElementById('conjInput').disabled=false;
+
+  // Pick random tense + pronoun
+  const tenses=Object.keys(conjVerb.forms);
+  const tense=tenses[Math.floor(Math.random()*tenses.length)];
+  const pronouns=Object.keys(conjVerb.forms[tense]);
+  const pronoun=pronouns[Math.floor(Math.random()*pronouns.length)];
+  const form=conjVerb.forms[tense][pronoun];
+
+  conjCurrent={tense,pronoun,form};
+
+  // Display verb info
+  document.getElementById('conjVerbLabel').textContent=conjVerb.inf+' · '+conjVerb.fr;
+  // Prompt
+  document.getElementById('conjPromptFr').textContent=
+    PRONOUN_LABELS[pronoun]+' — '+TENSE_LABELS[tense];
+  document.getElementById('conjPromptSub').textContent=
+    '"'+conjVerb.fr+'" — '+conjVerb.ar;
+
+  // Auto-speak the verb root
+  autoSpeak({a:conjVerb.ar, l:conjVerb.inf});
+  document.getElementById('conjInput').focus();
+}
+
+function checkConj(){
+  if(!conjCurrent) return;
+  const input=document.getElementById('conjInput');
+  const val=input.value.trim();
+  if(!val) return;
+
+  conjTotal++; document.getElementById('conjTotal').textContent=conjTotal;
+
+  const {form}=conjCurrent;
+  const v=val.toLowerCase().replace(/\s+/g,' ').trim();
+  const ok = v===form.lat.toLowerCase() ||
+             val===form.ar ||
+             form.ar.includes(val) ||
+             form.lat.toLowerCase().includes(v);
+
+  if(ok){
+    conjScore++;
+    document.getElementById('conjScore').textContent=conjScore;
+    input.classList.add('correct');
+    showEl('conjFeedback','✓ Correct !','correct');
+  } else {
+    input.classList.add('wrong');
+    showEl('conjFeedback','✗ '+form.lat+' · '+form.ar,'wrong');
+  }
+  const pct=Math.round((conjScore/conjTotal)*100);
+  document.getElementById('conjPct').textContent=conjTotal>0?pct+'%':'—';
+
+  revealConj();
+  input.disabled=true;
+  setTimeout(()=>nextConj(), ok?1400:2200);
+}
+
+function revealConj(){
+  const {form,tense,pronoun}=conjCurrent;
+  document.getElementById('conjRevealAr').textContent=form.ar;
+  document.getElementById('conjRevealLat').textContent=form.lat;
+  document.getElementById('conjRevealNote').textContent=
+    TENSE_LABELS[tense]+' · '+PRONOUN_LABELS[pronoun];
+  document.getElementById('conjReveal').style.display='block';
+  // Speak the conjugated form
+  speakWord(form.ar);
+}
+
+function speakConjWord(){
+  if(conjCurrent){ speakWord(conjCurrent.form.ar); }
+  else { speakWord(conjVerb.ar); }
+}
+
+// ── TABLE MODE ────────────────────────────────────────────
+function renderConjTable(){
+  const el=document.getElementById('conjTableContent');
+  if(!el) return;
+  let html=`<div style="text-align:center;margin-bottom:12px">
+    <span style="font-family:'Noto Sans Arabic',serif;font-size:24px;color:var(--gold)">${conjVerb.ar}</span>
+    <span style="font-size:14px;color:var(--muted);margin-left:10px">${conjVerb.inf} — ${conjVerb.fr}</span>
+  </div>`;
+
+  Object.entries(conjVerb.forms).forEach(([tense,pronounForms])=>{
+    html+=`<div style="margin-bottom:14px">
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold-dim);
+        margin-bottom:6px;padding:4px 10px;background:rgba(226,185,111,.07);border-radius:6px;
+        display:inline-block">${TENSE_LABELS[tense]}</div>
+      <table style="width:100%;font-size:12px;border-collapse:collapse">`;
+    Object.entries(pronounForms).forEach(([pron,form])=>{
+      html+=`<tr style="border-bottom:1px solid rgba(45,55,72,.3)">
+        <td style="padding:6px 8px;color:var(--muted);width:38%">${PRONOUN_LABELS[pron]}</td>
+        <td style="padding:6px 8px;color:var(--teal);font-weight:500">${form.lat}</td>
+        <td style="padding:6px 8px;font-family:'Noto Sans Arabic',serif;font-size:14px;
+          direction:rtl;color:var(--gold);text-align:right">${form.ar}</td>
+      </tr>`;
+    });
+    html+=`</table></div>`;
+  });
+  el.innerHTML=html;
+}
+
+// ── TENSES MODE ───────────────────────────────────────────
+let activeTense='present';
+function renderTensePicker(){
+  const el=document.getElementById('conjTensePicker'); el.innerHTML='';
+  Object.keys(conjVerb.forms).forEach(t=>{
+    const b=document.createElement('button');
+    b.className='cat-pill'+(t===activeTense?' active':'');
+    b.textContent=TENSE_LABELS[t];
+    b.onclick=()=>{
+      activeTense=t;
+      document.querySelectorAll('#conjTensePicker .cat-pill').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      renderTenseTable();
+    };
+    el.appendChild(b);
+  });
+  renderTenseTable();
+}
+
+function renderTenseTable(){
+  const el=document.getElementById('conjTenseTable');
+  if(!el||!conjVerb.forms[activeTense]) return;
+  const forms=conjVerb.forms[activeTense];
+  let html=`<div style="text-align:center;margin-bottom:10px">
+    <span style="font-family:'Noto Sans Arabic',serif;font-size:22px;color:var(--gold)">${conjVerb.ar}</span>
+    <span style="font-size:13px;color:var(--muted);margin-left:8px">${TENSE_LABELS[activeTense]}</span>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">`;
+  Object.entries(forms).forEach(([pron,form])=>{
+    html+=`<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;
+      padding:10px;cursor:pointer" onclick="speakWord('${form.ar.replace(/'/g,"\\'")}')">
+      <div style="font-size:9px;color:var(--muted);margin-bottom:4px">${PRONOUN_LABELS[pron]}</div>
+      <div style="font-family:'Noto Sans Arabic',serif;font-size:17px;color:var(--gold);direction:rtl">${form.ar}</div>
+      <div style="font-size:12px;color:var(--teal);margin-top:2px">${form.lat}</div>
+    </div>`;
+  });
+  html+=`</div>`;
+  el.innerHTML=html;
+}
+
+init();
+initPhrases();
+initP2();
+initConj();
+</script>
+</body>
+</html>
